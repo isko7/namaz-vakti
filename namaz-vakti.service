@@ -1,0 +1,12 @@
+# myscript.service
+[Unit]
+Description=Run Namaz-Vakti
+
+[Service]
+Type=simple
+ExecStart=/bin/bash /etc/namaz-vakti/start-namaz-vakti.sh
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
