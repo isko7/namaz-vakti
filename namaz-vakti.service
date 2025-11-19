@@ -1,12 +1,16 @@
-# myscript.service
 [Unit]
 Description=Run Namaz-Vakti
+After=network.target
 
 [Service]
 Type=simple
 ExecStart=/bin/bash /etc/namaz-vakti/start-namaz-vakti.sh
+WorkingDirectory=/etc/namaz-vakti
 StandardOutput=journal
 StandardError=journal
+User=pi
+Restart=always
+RestartSec=5
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target
