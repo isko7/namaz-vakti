@@ -241,13 +241,16 @@ def get_files_from_folder(folder_path):
 
 
 def play_mp3(file_path):
-    pygame.mixer.init()
-    pygame.mixer.music.load(file_path)
-    pygame.mixer.music.play()
+    try:
+        pygame.mixer.init()
+        pygame.mixer.music.load(file_path)
+        pygame.mixer.music.play()
 
-    # Wait until the ezan has finished playing
-    while pygame.mixer.music.get_busy():
-        pygame.time.Clock().tick(20000)
+        # Wait until the ezan has finished playing
+        while pygame.mixer.music.get_busy():
+            pygame.time.Clock().tick(20000)
+    except Exception as e:
+        print(f"{datetime.now()} - Error Pygame: {e}")
 
 
 def choose_play_ezan_file(folder_path, index, vakit, email):
@@ -278,7 +281,10 @@ def namaz_vakti():
     time.sleep(30)
     config = read_ini_file('/etc/namaz-vakti/namaz-vakti.ini')
 
-    check_and_apply_updates(config['GENERAL']['email'])
+    try:
+        check_and_apply_updates(config['GENERAL']['email'])
+    except Exception as e:
+        print(f"{datetime.now()} - Update failed: {e}")
 
     data = fetch_data(config['GENERAL']['city'], config['GENERAL']['email'])
 
@@ -286,91 +292,99 @@ def namaz_vakti():
     aksam_index = 0
     ezan_index = 0
 
-    while 1:
-        if update_refetch_time():
-            check_and_apply_updates(config['GENERAL']['email'], True)
-            time.sleep(60)
-
-        if refetch_time(config['TARGET-TIMES']['target_time'], config['TARGET-TIMES']['target_time1']):
-            data = fetch_data(config['GENERAL']['city'], config['GENERAL']['email'], data)
-            time.sleep(60)
-
-        if data:
-            current_time = datetime.now().strftime('%H:%M')
-            fajr_10 = alert_time(data['fajr'], 10)
-            fajr_45 = alert_time(data['fajr'], 45)
-            dhuhr_10 = alert_time(data['dhuhr'], 10)
-            dhuhr_45 = alert_time(data['dhuhr'], 45)
-            asr_10 = alert_time(data['asr'], 10)
-            asr_45 = alert_time(data['asr'], 45)
-            maghrib_10 = alert_time(data['maghrib'], 10)
-            maghrib_45 = alert_time(data['maghrib'], 45)
-            isha_10 = alert_time(data['isha'], 10)
-            isha_45 = alert_time(data['isha'], 45)
-
-            # Check if the current time is within the schedule for the current date
-            if current_time == data['fajr']:
-                folder_path = '/etc/namaz-vakti/mp3/sabah/'
-                imsak_ezan = choose_play_ezan_file(folder_path, imsak_index, 'Imsak', config['GENERAL']['email'])
-                imsak_index = imsak_index + 1
-                if imsak_index >= imsak_ezan:
-                    imsak_index = 0
-
-            elif current_time == data['sunrise']:
-                folder_path = '/etc/namaz-vakti/mp3/bird/'
-                files_in_folder = get_files_from_folder(folder_path)
-                # Play a randomly selected audio file
-                random_file = random.choice(files_in_folder)
-                print(f"{datetime.now()} - Playing bird sound: {random_file}")
-                play_mp3(f"/etc/namaz-vakti/mp3/bird/{random_file}")
-                play_mp3(f"/etc/namaz-vakti/mp3/bird/{random_file}")
-                play_mp3(f"/etc/namaz-vakti/mp3/bird/{random_file}")
+    while True:
+        try:
+            if update_refetch_time():
+                check_and_apply_updates(config['GENERAL']['email'], True)
                 time.sleep(60)
 
-            elif current_time == data['maghrib']:
-                folder_path = '/etc/namaz-vakti/mp3/aksam/'
-                aksam_ezan = choose_play_ezan_file(folder_path, aksam_index, 'Aksam', config['GENERAL']['email'])
-                aksam_index = aksam_index + 1
-                if aksam_index >= aksam_ezan:
-                    aksam_index = 0
-
-            elif current_time == data['dhuhr']:
-                folder_path = '/etc/namaz-vakti/mp3/ezan/'
-                ogle_ezan = choose_play_ezan_file(folder_path, ezan_index, 'Ogle', config['GENERAL']['email'])
-                ezan_index = ezan_index + 1
-                if ezan_index >= ogle_ezan:
-                    ezan_index = 0
-
-            elif current_time == data['asr']:
-                folder_path = '/etc/namaz-vakti/mp3/ezan/'
-                ikindi_ezan = choose_play_ezan_file(folder_path, ezan_index, 'Ikindi', config['GENERAL']['email'])
-                ezan_index = ezan_index + 1
-                if ezan_index >= ikindi_ezan:
-                    ezan_index = 0
-
-            elif current_time == data['isha']:
-                folder_path = '/etc/namaz-vakti/mp3/ezan/'
-                yatsi_ezan = choose_play_ezan_file(folder_path, ezan_index, 'Yatsi', config['GENERAL']['email'])
-                ezan_index = ezan_index + 1
-                if ezan_index >= yatsi_ezan:
-                    ezan_index = 0
-
-            elif (current_time == fajr_10 or current_time == dhuhr_10 or current_time == asr_10 or current_time == maghrib_10 or current_time == isha_10) and config['ALERTS']['alert10'] == 'True':
-                folder_path = '/etc/namaz-vakti/mp3/alert10/'
-                files_in_folder = get_files_from_folder(folder_path)
-                # Play a randomly selected audio file
-                random_file = random.choice(files_in_folder)
-                print(f"{datetime.now()} - Playing Alert 10min sound: {random_file}")
-                play_mp3(f"/etc/namaz-vakti/mp3/alert10/{random_file}")
+            if refetch_time(config['TARGET-TIMES']['target_time'], config['TARGET-TIMES']['target_time1']):
+                data = fetch_data(config['GENERAL']['city'], config['GENERAL']['email'], data)
                 time.sleep(60)
 
-            elif (current_time == fajr_45 or current_time == dhuhr_45 or current_time == asr_45 or current_time == maghrib_45 or current_time == isha_45) and config['ALERTS']['alert45'] == 'True':
-                folder_path = '/etc/namaz-vakti/mp3/alert45/'
-                files_in_folder = get_files_from_folder(folder_path)
-                # Play a randomly selected audio file
-                random_file = random.choice(files_in_folder)
-                print(f"{datetime.now()} - Playing Alert 45min sound: {random_file}")
-                play_mp3(f"/etc/namaz-vakti/mp3/alert45/{random_file}")
-                time.sleep(60)
+            if data:
+                current_time = datetime.now().strftime('%H:%M')
+                fajr_10 = alert_time(data['fajr'], 10)
+                fajr_45 = alert_time(data['fajr'], 45)
+                dhuhr_10 = alert_time(data['dhuhr'], 10)
+                dhuhr_45 = alert_time(data['dhuhr'], 45)
+                asr_10 = alert_time(data['asr'], 10)
+                asr_45 = alert_time(data['asr'], 45)
+                maghrib_10 = alert_time(data['maghrib'], 10)
+                maghrib_45 = alert_time(data['maghrib'], 45)
+                isha_10 = alert_time(data['isha'], 10)
+                isha_45 = alert_time(data['isha'], 45)
+
+                # Check if the current time is within the schedule for the current date
+                if current_time == data['fajr']:
+                    folder_path = '/etc/namaz-vakti/mp3/sabah/'
+                    imsak_ezan = choose_play_ezan_file(folder_path, imsak_index, 'Imsak', config['GENERAL']['email'])
+                    imsak_index = imsak_index + 1
+                    if imsak_index >= imsak_ezan:
+                        imsak_index = 0
+
+                elif current_time == data['sunrise']:
+                    folder_path = '/etc/namaz-vakti/mp3/bird/'
+                    files_in_folder = get_files_from_folder(folder_path)
+                    # Play a randomly selected audio file
+                    random_file = random.choice(files_in_folder)
+                    print(f"{datetime.now()} - Playing bird sound: {random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/bird/{random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/bird/{random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/bird/{random_file}")
+                    time.sleep(60)
+
+                elif current_time == data['maghrib']:
+                    folder_path = '/etc/namaz-vakti/mp3/aksam/'
+                    aksam_ezan = choose_play_ezan_file(folder_path, aksam_index, 'Aksam', config['GENERAL']['email'])
+                    aksam_index = aksam_index + 1
+                    if aksam_index >= aksam_ezan:
+                        aksam_index = 0
+
+                elif current_time == data['dhuhr']:
+                    folder_path = '/etc/namaz-vakti/mp3/ezan/'
+                    ogle_ezan = choose_play_ezan_file(folder_path, ezan_index, 'Ogle', config['GENERAL']['email'])
+                    ezan_index = ezan_index + 1
+                    if ezan_index >= ogle_ezan:
+                        ezan_index = 0
+
+                elif current_time == data['asr']:
+                    folder_path = '/etc/namaz-vakti/mp3/ezan/'
+                    ikindi_ezan = choose_play_ezan_file(folder_path, ezan_index, 'Ikindi', config['GENERAL']['email'])
+                    ezan_index = ezan_index + 1
+                    if ezan_index >= ikindi_ezan:
+                        ezan_index = 0
+
+                elif current_time == data['isha']:
+                    folder_path = '/etc/namaz-vakti/mp3/ezan/'
+                    yatsi_ezan = choose_play_ezan_file(folder_path, ezan_index, 'Yatsi', config['GENERAL']['email'])
+                    ezan_index = ezan_index + 1
+                    if ezan_index >= yatsi_ezan:
+                        ezan_index = 0
+
+                elif (current_time == fajr_10 or current_time == dhuhr_10 or current_time == asr_10 or current_time == maghrib_10 or current_time == isha_10) and config['ALERTS']['alert10'] == 'True':
+                    folder_path = '/etc/namaz-vakti/mp3/alert10/'
+                    files_in_folder = get_files_from_folder(folder_path)
+                    # Play a randomly selected audio file
+                    random_file = random.choice(files_in_folder)
+                    print(f"{datetime.now()} - Playing Alert 10min sound: {random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/alert10/{random_file}")
+                    time.sleep(60)
+
+                elif (current_time == fajr_45 or current_time == dhuhr_45 or current_time == asr_45 or current_time == maghrib_45 or current_time == isha_45) and config['ALERTS']['alert45'] == 'True':
+                    folder_path = '/etc/namaz-vakti/mp3/alert45/'
+                    files_in_folder = get_files_from_folder(folder_path)
+                    # Play a randomly selected audio file
+                    random_file = random.choice(files_in_folder)
+                    print(f"{datetime.now()} - Playing Alert 45min sound: {random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/alert45/{random_file}")
+                    time.sleep(60)
+            
+            time.sleep(10) # Pause to avoid 100% CPU
+        
+        except Exception as e:
+            print(f"{datetime.now()} - Error in main function: {e}")
+            time.sleep(30) 
+
 
 namaz_vakti()
