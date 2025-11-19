@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import requests
 import time
 from datetime import datetime, timedelta
@@ -10,15 +9,13 @@ import configparser
 from ftplib import FTP
 import base64
 
-# ----------------------------
-# Logging
-# ----------------------------
-LOG_FILE = '/etc/namaz-vakti/namaz-vakti-logs.log'
 
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(message)s')
+
+# LINUX
+logging.basicConfig(level=logging.INFO, format='%(message)s')
 logger = logging.getLogger()
-logger.addHandler(logging.FileHandler(LOG_FILE, 'a'))
-print = logger.info  # Redirect print statements to the logger
+logger.addHandler(logging.FileHandler('/etc/namaz-vakti/namaz-vakti-logs.log', 'a'))
+print = logger.info
 
 # WINDOWS
 # log_file = os.path.join(os.getcwd(), 'namaz-vakti-logs.log')
@@ -34,231 +31,360 @@ print = logger.info  # Redirect print statements to the logger
 # print = logger.info
 
 
-# ----------------------------
-# FTP log upload
-# ----------------------------
-def safe_request(url, headers=None, timeout=30):
-    """Perform HTTP GET safely, catch exceptions."""
-    try:
-        return requests.get(url, headers=headers, timeout=timeout)
-    except Exception as e:
-        print(f"HTTP error: {e} - URL: {url}")
-        return None
-
-def safe_ftp_upload(local_file_path, remote_file_path, email, delete_log=False):
-    """Upload log file to FTP safely."""
-    try:
-        ftp_host = 'ftp.cluster029.hosting.ovh.net'
-        ftp_user = base64.b64decode('a2lsaW5jdQ==').decode("utf-8")
-        ftp_pass = base64.b64decode('TmFtYXpWYWt0aTM4').decode("utf-8")
-        ftp = FTP(ftp_host)
-        ftp.login(ftp_user, ftp_pass)
-        with open(local_file_path, 'rb') as f:
-            ftp.storbinary(f"STOR {remote_file_path}", f)
-        if delete_log:
-            open(local_file_path, 'w').close()  # clear log file
-        ftp.quit()
-        print(f"FTP upload successful for {email}")
-    except Exception as e:
-        print(f"FTP upload error: {e}")
-
-
-def upload_log_file(email, delete_log=False):
-    """Upload log file to FTP server."""
-    weekday = datetime.now().weekday()
-    local_file = LOG_FILE
-    remote_file = f'./www/namaz-vakti/user-logs/{email.split("@")[0]}/{weekday}/namaz-vakti-logs.log'
-    safe_ftp_upload(local_file, remote_file, email, delete_log)
-
-
-# ----------------------------
-# Helper functions
-# ----------------------------
 def read_ini_file(file_path):
-    """Read INI file and return dictionary of sections."""
     config = configparser.ConfigParser()
     config.read(file_path)
-    return {section: dict(config.items(section)) for section in config.sections()}
+    config_dict = {section: dict(config.items(section)) for section in config.sections()}
+    return config_dict
 
-def play_mp3_safe(file_path):
-    """Play an MP3 file safely using pygame."""
+
+def upload_log_file(email, delete_log = False):
+    email = email.split('@')[0]
+    weekday = datetime.now().weekday()
+
+    ftp_host = 'ftp.cluster029.hosting.ovh.net'
+    ftp_user = 'a2lsaW5jdQ=='
+    ftp_pass = 'TmFtYXpWYWt0aTM4'
+
+    local_file_path = '/etc/namaz-vakti/namaz-vakti-logs.log'
+    remote_file_path = f'./www/namaz-vakti/user-logs/{email}/{weekday}/namaz-vakti-logs.log'
+
+    ftp = FTP(ftp_host)
+
+    print(f"{datetime.now()} - Uploading Log File in FTP ...")
+
+    try:
+        ftp.login(base64.b64decode(ftp_user).decode("utf-8"), base64.b64decode(ftp_pass).decode("utf-8"))
+
+    except Exception as e:
+        print(f"{datetime.now()} - Failed to upload Log in: {e}")
+        exit()
+
+    # Try uploading the file
+    try:
+        with open(local_file_path, 'rb') as file:
+            print(f"{datetime.now()} - Log File uploaded successfully in FTP !")
+            ftp.storbinary(f"STOR {remote_file_path}", file)
+
+        # Empty log file
+        if delete_log:
+            with open(local_file_path, "w") as file:
+                pass
+
+    except Exception as e:
+        print(f"{datetime.now()} - Failed to upload Log File in FTP: {e}")
+    finally:
+        ftp.quit()
+
+
+def check_and_apply_updates(email, delete_log = False):
+    print(f"{datetime.now()} - Checking for updates ... ")
+    update_INI = configparser.ConfigParser()
+    update_INI.read('/etc/namaz-vakti/update.ini')
+
+    url = f"https://kilinc.fr/namaz-vakti/updates/update.json"
+    headers = {
+        'accept': 'application/json',
+    }
+    response = requests.get(url, headers=headers)
+
+    if response.ok:
+        json_response = response.json()
+        if json_response and 'update' in json_response and update_INI['DEFAULT']['update'] != json_response['update']:
+            try:
+                if email in json_response:
+                    print(f"{datetime.now()} - Config file update ...")
+                    config = configparser.ConfigParser()
+
+                    for section, values in json_response[email].items():
+                        config[section] = values
+
+                    with open('/etc/namaz-vakti/namaz-vakti.ini', 'w') as ini_file:
+                        config.write(ini_file)
+
+                    print(f"{datetime.now()} - Config file updated successfully !")
+
+                if 'ezan' in json_response:
+                    print(f"{datetime.now()} - New Ezan will be added ...")
+
+                    file_list = json_response.get("ezan", [])
+
+                    for file_name in file_list:
+                        file_url = f"https://kilinc.fr/namaz-vakti/updates/mp3/ezan/{file_name}"
+                        file_response = requests.get(file_url)
+                        if file_response.status_code == 200:
+                            with open(os.path.join("/etc/namaz-vakti/mp3/ezan/", file_name), "wb") as f:
+                                f.write(file_response.content)
+                            print(f"{datetime.now()} - New Ezan {file_name} added ...")
+                        else:
+                            print(f"{datetime.now()} - Failed to download {file_name}: HTTP {file_response.status_code}")
+
+                if 'aksam' in json_response:
+                    print(f"{datetime.now()} - New Aksam Ezan will be added ...")
+
+                    file_list = json_response.get("aksam", [])
+
+                    for file_name in file_list:
+                        file_url = f"https://kilinc.fr/namaz-vakti/updates/mp3/aksam/{file_name}"
+                        file_response = requests.get(file_url)
+                        if file_response.status_code == 200:
+                            with open(os.path.join("/etc/namaz-vakti/mp3/aksam/", file_name), "wb") as f:
+                                f.write(file_response.content)
+                            print(f"{datetime.now()} - New Aksam Ezan {file_name} added ...")
+                        else:
+                            print(f"{datetime.now()} - Failed to download {file_name}: HTTP {file_response.status_code}")
+
+                if 'sabah' in json_response:
+                    print(f"{datetime.now()} - New Sabah Ezan will be added ...")
+
+                    file_list = json_response.get("sabah", [])
+
+                    for file_name in file_list:
+                        file_url = f"https://kilinc.fr/namaz-vakti/updates/mp3/sabah/{file_name}"
+                        file_response = requests.get(file_url)
+                        if file_response.status_code == 200:
+                            with open(os.path.join("/etc/namaz-vakti/mp3/sabah/", file_name), "wb") as f:
+                                f.write(file_response.content)
+                            print(f"{datetime.now()} - New Sabah Ezan {file_name} added ...")
+                        else:
+                            print(f"{datetime.now()} - Failed to download {file_name}: HTTP {file_response.status_code}")
+
+                if 'namaz-vakti' in json_response and json_response['namaz-vakti']:
+                    print(f"{datetime.now()} - Oh! Oh! MAJOR UPDATE ...")
+
+                    namaz_vakti_response = requests.get('https://kilinc.fr/namaz-vakti/updates/namaz-vakti/namaz-vakti.py')
+
+                    if namaz_vakti_response.status_code == 200:
+                        with open('/etc/namaz-vakti/namaz-vakti.py', 'wb') as file:
+                            file.write(namaz_vakti_response.content)
+                        print(f"{datetime.now()} - YES ! namaz-vakti.py UPDATED SUCCESSFULLY !")
+                    else:
+                        print(f"{datetime.now()} - NO ! namaz-vakti.py NOT FOUND !")
+
+                print(f"{datetime.now()} - End of updates")
+
+                update_INI['DEFAULT']['update'] = json_response['update']
+                with open('/etc/namaz-vakti/update.ini', 'w') as configfile:
+                    update_INI.write(configfile)
+
+                print(f"{datetime.now()} - -------> REBOOT <-------")
+                upload_log_file(email)
+                # REBOOT
+                time.sleep(60)
+                os.system('sudo reboot')
+                time.sleep(15)
+
+            except Exception as e:
+                print(f"{datetime.now()} - Error while applying the update : {e}")
+        else:
+            print(f"{datetime.now()} - Already Up To Date")
+    else:
+        print(f"{datetime.now()} - Nothing to update")
+
+    upload_log_file(email, delete_log)
+
+    return True
+
+
+def fetch_data(city, email, data = None):
+    today_date = datetime.today().strftime('%d.%m.%Y')
+
+    url = f"https://kilinc.fr/namaz-vakti/weekly/{city}.json"
+    headers = {
+        'accept': 'application/json',
+    }
+    response = requests.get(url, headers=headers)
+    print(f"{datetime.now()} - Fetch data - Status code: {response.status_code}")
+
+    if response.ok:
+        json_response = response.json()
+        new_data = next((entry for entry in json_response if entry['gregorianDateShort'] == today_date), None)
+
+        if new_data:
+            print(f"{datetime.now()} - Fetched Data - Imsak: {new_data['fajr']} - Gunes: {new_data['sunrise']} - Ogle: {new_data['dhuhr']} - Ikindi: {new_data['asr']} - Aksam: {new_data['maghrib']} - Yatsi: {new_data['isha']}")
+        else:
+            new_data = data
+            print(f"{datetime.now()} - No data found for today's date")
+
+        upload_log_file(email)
+        return new_data
+    else:
+        print(f"{datetime.now()} - ERROR fetching data")
+
+    upload_log_file(email)
+    return False
+
+
+def refetch_time(target_time, target_time1):
+    current_time = datetime.now().time().strftime('%H:%M:%S')
+    if current_time == target_time or current_time == target_time1:
+        return True
+    else:
+        return False
+
+def update_refetch_time():
+    current_time = datetime.now().time().strftime('%H:%M:%S')
+    if current_time == '23:50:00':
+        return True
+    else:
+        return False
+
+
+def get_files_from_folder(folder_path):
+    try:
+        # Get the list of files in the specified folder
+        files = os.listdir(folder_path)
+        return files
+    except OSError as e:
+        print(f"{datetime.now()} - Error reading folder: {e}")
+        return []
+
+
+def play_mp3(file_path):
     try:
         pygame.mixer.init()
         pygame.mixer.music.load(file_path)
         pygame.mixer.music.play()
+
+        # Wait until the ezan has finished playing
         while pygame.mixer.music.get_busy():
-            pygame.time.Clock().tick(2000)
+            pygame.time.Clock().tick(20000)
     except Exception as e:
-        print(f"Pygame error: {e} - file: {file_path}")
+        print(f"{datetime.now()} - Error Pygame: {e}")
 
-def get_files(folder_path):
-    """Return sorted list of files in a folder safely."""
+
+def choose_play_ezan_file(folder_path, index, vakit, email):
+    files_in_folder = get_files_from_folder(folder_path)
+    # Sort files_in_folder alphabetically
+    files_in_folder.sort()
+    # Create play_order list from files_in_folder
+    play_order = [os.path.join(folder_path, file_name) for file_name in files_in_folder]
+
+    file_name = play_order[index]
+    file_path = os.path.join(folder_path, file_name)
+    print(f"{datetime.now()} - Playing {vakit} Ezan: {file_name} - index: {index}")
+    play_mp3(file_path)
+    upload_log_file(email)
+
+    return len(play_order)
+
+
+def alert_time(time, minutes):
+    data_time = datetime.strptime(time, "%H:%M").time()
+    # Subtract X minutes from the data time
+    converted_data_time = (datetime.combine(datetime.today(), data_time) - timedelta(minutes=minutes)).time()
+    formatted_time = converted_data_time.strftime("%H:%M")
+    return formatted_time
+
+
+def namaz_vakti():
+    time.sleep(30)
+    config = read_ini_file('/etc/namaz-vakti/namaz-vakti.ini')
+
     try:
-        return sorted(os.listdir(folder_path))
+        check_and_apply_updates(config['GENERAL']['email'])
     except Exception as e:
-        print(f"Folder read error: {e} - {folder_path}")
-        return []
+        print(f"{datetime.now()} - Update failed: {e}")
 
-def alert_time(time_str, minutes):
-    """Return time minus X minutes for alerts."""
-    data_time = datetime.strptime(time_str, "%H:%M").time()
-    converted_time = (datetime.combine(datetime.today(), data_time) - timedelta(minutes=minutes)).time()
-    return converted_time.strftime("%H:%M")
+    data = fetch_data(config['GENERAL']['city'], config['GENERAL']['email'])
 
-def current_time_str():
-    """Return current time as string HH:MM."""
-    return datetime.now().strftime('%H:%M')
-
-def update_refetch_time():
-    """Check if it's time to refetch updates (23:50)."""
-    return current_time_str() == '23:50'
-
-def refetch_time(target_time, target_time1):
-    """Check if current time matches target refetch times."""
-    return current_time_str() in [target_time, target_time1]
-
-# ----------------------------
-# Update & Data functions
-# ----------------------------
-def check_and_apply_updates(email, delete_log=False):
-    """Check online updates, apply them, upload logs, and reboot if major update."""
-    try:
-        print("Checking for updates...")
-        update_ini = configparser.ConfigParser()
-        update_ini.read('/etc/namaz-vakti/update.ini')
-
-        response = safe_request("https://kilinc.fr/namaz-vakti/updates/update.json")
-        if not response or not response.ok:
-            print("No updates available.")
-            return
-
-        json_data = response.json()
-        current_update = update_ini['DEFAULT'].get('update', '')
-
-        if 'update' in json_data and current_update != json_data['update']:
-            # Update config file if needed
-            if email in json_data:
-                config = configparser.ConfigParser()
-                for section, values in json_data[email].items():
-                    config[section] = values
-                with open('/etc/namaz-vakti/namaz-vakti.ini', 'w') as ini_file:
-                    config.write(ini_file)
-                print("Config updated successfully.")
-
-            # Update audio files for prayers
-            for key in ['ezan', 'aksam', 'sabah']:
-                if key in json_data:
-                    folder = f"/etc/namaz-vakti/mp3/{key}/"
-                    for file_name in json_data[key]:
-                        file_url = f"https://kilinc.fr/namaz-vakti/updates/mp3/{key}/{file_name}"
-                        file_resp = safe_request(file_url)
-                        if file_resp and file_resp.status_code == 200:
-                            with open(os.path.join(folder, file_name), "wb") as f:
-                                f.write(file_resp.content)
-                            print(f"{key} audio added: {file_name}")
-                        else:
-                            print(f"Failed to download audio: {file_name}")
-
-            # Update main script if needed
-            if json_data.get('namaz-vakti'):
-                resp = safe_request('https://kilinc.fr/namaz-vakti/updates/namaz-vakti/namaz-vakti.py')
-                if resp and resp.status_code == 200:
-                    with open('/etc/namaz-vakti/namaz-vakti.py', 'wb') as f:
-                        f.write(resp.content)
-                    print("Main script updated successfully.")
-
-            # Write update.ini
-            update_ini['DEFAULT']['update'] = json_data['update']
-            with open('/etc/namaz-vakti/update.ini', 'w') as configfile:
-                update_ini.write(configfile)
-
-            # Upload logs and reboot
-            upload_log_file(email, delete_log)
-            print("Rebooting system to apply update...")
-            time.sleep(60)
-            os.system('sudo reboot')
-
-        else:
-            print("Already up to date.")
-            upload_log_file(email, delete_log)
-    except Exception as e:
-        print(f"Update check error: {e}")
-
-def fetch_data(city, email, previous_data=None):
-    """Fetch prayer times JSON data from server."""
-    try:
-        today = datetime.today().strftime('%d.%m.%Y')
-        url = f"https://kilinc.fr/namaz-vakti/weekly/{city}.json"
-        resp = safe_request(url)
-        if resp and resp.ok:
-            json_data = resp.json()
-            new_data = next((entry for entry in json_data if entry['gregorianDateShort']==today), previous_data)
-            print(f"Data fetched successfully for {today}")
-            upload_log_file(email)
-            return new_data
-        else:
-            print("Error fetching data")
-            upload_log_file(email)
-            return previous_data
-    except Exception as e:
-        print(f"fetch_data error: {e}")
-        return previous_data
-
-# ----------------------------
-# Main loop
-# ----------------------------
-def namaz_vakti_main():
-    """Main loop to handle prayer times, alerts, and audio playback."""
-    time.sleep(10)
-    try:
-        config = read_ini_file('/etc/namaz-vakti/namaz-vakti.ini')
-        email = config['GENERAL']['email']
-        city = config['GENERAL']['city']
-    except Exception as e:
-        print(f"Config read error: {e}")
-        return
+    imsak_index = 0
+    aksam_index = 0
+    ezan_index = 0
 
     while True:
         try:
-            # Daily updates
             if update_refetch_time():
-                check_and_apply_updates(email, True)
+                check_and_apply_updates(config['GENERAL']['email'], True)
                 time.sleep(60)
 
-            # Periodic refetch
-            target_time = config['TARGET-TIMES']['target_time']
-            target_time1 = config['TARGET-TIMES']['target_time1']
-            data = fetch_data(city, email)
-
-            if refetch_time(target_time, target_time1):
-                data = fetch_data(city, email, data)
+            if refetch_time(config['TARGET-TIMES']['target_time'], config['TARGET-TIMES']['target_time1']):
+                data = fetch_data(config['GENERAL']['city'], config['GENERAL']['email'], data)
                 time.sleep(60)
 
-            # Play prayers and alerts
             if data:
-                current = current_time_str()
+                current_time = datetime.now().strftime('%H:%M')
                 fajr_10 = alert_time(data['fajr'], 10)
                 fajr_45 = alert_time(data['fajr'], 45)
-                # Add other prayer times similarly
+                dhuhr_10 = alert_time(data['dhuhr'], 10)
+                dhuhr_45 = alert_time(data['dhuhr'], 45)
+                asr_10 = alert_time(data['asr'], 10)
+                asr_45 = alert_time(data['asr'], 45)
+                maghrib_10 = alert_time(data['maghrib'], 10)
+                maghrib_45 = alert_time(data['maghrib'], 45)
+                isha_10 = alert_time(data['isha'], 10)
+                isha_45 = alert_time(data['isha'], 45)
 
-                # Example: play Fajr prayer
-                if current == data['fajr']:
-                    files = get_files("/etc/namaz-vakti/mp3/sabah/")
-                    if files:
-                        play_mp3_safe(os.path.join("/etc/namaz-vakti/mp3/sabah/", files[0]))
+                # Check if the current time is within the schedule for the current date
+                if current_time == data['fajr']:
+                    folder_path = '/etc/namaz-vakti/mp3/sabah/'
+                    imsak_ezan = choose_play_ezan_file(folder_path, imsak_index, 'Imsak', config['GENERAL']['email'])
+                    imsak_index = imsak_index + 1
+                    if imsak_index >= imsak_ezan:
+                        imsak_index = 0
 
-            time.sleep(10)  # loop pause
+                elif current_time == data['sunrise']:
+                    folder_path = '/etc/namaz-vakti/mp3/bird/'
+                    files_in_folder = get_files_from_folder(folder_path)
+                    # Play a randomly selected audio file
+                    random_file = random.choice(files_in_folder)
+                    print(f"{datetime.now()} - Playing bird sound: {random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/bird/{random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/bird/{random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/bird/{random_file}")
+                    time.sleep(60)
+
+                elif current_time == data['maghrib']:
+                    folder_path = '/etc/namaz-vakti/mp3/aksam/'
+                    aksam_ezan = choose_play_ezan_file(folder_path, aksam_index, 'Aksam', config['GENERAL']['email'])
+                    aksam_index = aksam_index + 1
+                    if aksam_index >= aksam_ezan:
+                        aksam_index = 0
+
+                elif current_time == data['dhuhr']:
+                    folder_path = '/etc/namaz-vakti/mp3/ezan/'
+                    ogle_ezan = choose_play_ezan_file(folder_path, ezan_index, 'Ogle', config['GENERAL']['email'])
+                    ezan_index = ezan_index + 1
+                    if ezan_index >= ogle_ezan:
+                        ezan_index = 0
+
+                elif current_time == data['asr']:
+                    folder_path = '/etc/namaz-vakti/mp3/ezan/'
+                    ikindi_ezan = choose_play_ezan_file(folder_path, ezan_index, 'Ikindi', config['GENERAL']['email'])
+                    ezan_index = ezan_index + 1
+                    if ezan_index >= ikindi_ezan:
+                        ezan_index = 0
+
+                elif current_time == data['isha']:
+                    folder_path = '/etc/namaz-vakti/mp3/ezan/'
+                    yatsi_ezan = choose_play_ezan_file(folder_path, ezan_index, 'Yatsi', config['GENERAL']['email'])
+                    ezan_index = ezan_index + 1
+                    if ezan_index >= yatsi_ezan:
+                        ezan_index = 0
+
+                elif (current_time == fajr_10 or current_time == dhuhr_10 or current_time == asr_10 or current_time == maghrib_10 or current_time == isha_10) and config['ALERTS']['alert10'] == 'True':
+                    folder_path = '/etc/namaz-vakti/mp3/alert10/'
+                    files_in_folder = get_files_from_folder(folder_path)
+                    # Play a randomly selected audio file
+                    random_file = random.choice(files_in_folder)
+                    print(f"{datetime.now()} - Playing Alert 10min sound: {random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/alert10/{random_file}")
+                    time.sleep(60)
+
+                elif (current_time == fajr_45 or current_time == dhuhr_45 or current_time == asr_45 or current_time == maghrib_45 or current_time == isha_45) and config['ALERTS']['alert45'] == 'True':
+                    folder_path = '/etc/namaz-vakti/mp3/alert45/'
+                    files_in_folder = get_files_from_folder(folder_path)
+                    # Play a randomly selected audio file
+                    random_file = random.choice(files_in_folder)
+                    print(f"{datetime.now()} - Playing Alert 45min sound: {random_file}")
+                    play_mp3(f"/etc/namaz-vakti/mp3/alert45/{random_file}")
+                    time.sleep(60)
+            
+            time.sleep(10) # Pause to avoid 100% CPU
+        
         except Exception as e:
-            print(f"Main loop error: {e}")
-            time.sleep(30)
+            print(f"{datetime.now()} - Error in main function: {e}")
+            time.sleep(30) 
 
 
-# ----------------------------
-# Entry point
-# ----------------------------
-if __name__ == "__main__":
-    try:
-        namaz_vakti_main()
-    except Exception as e:
-        print(f"Critical error: {e}")
-        time.sleep(60)
+namaz_vakti()
