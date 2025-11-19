@@ -8,7 +8,6 @@ ExecStart=/bin/bash /etc/namaz-vakti/start-namaz-vakti.sh
 WorkingDirectory=/etc/namaz-vakti
 StandardOutput=journal
 StandardError=journal
-User=pi
 Restart=always
 RestartSec=5
 
