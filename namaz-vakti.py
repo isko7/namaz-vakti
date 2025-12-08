@@ -223,11 +223,9 @@ def refetch_time(target_time, target_time1):
         return False
 
 def update_refetch_time():
-    current_time = datetime.now().time().strftime('%H:%M:%S')
-    if current_time == '23:50:00':
-        return True
-    else:
-        return False
+    now = datetime.now()
+    target = now.replace(hour=23, minute=50, second=0, microsecond=0)
+    return abs((now - target).total_seconds()) <= 30
 
 
 def get_files_from_folder(folder_path):
@@ -255,14 +253,25 @@ def play_mp3(file_path):
 
 def choose_play_ezan_file(folder_path, index, vakit, email):
     files_in_folder = get_files_from_folder(folder_path)
-    # Sort files_in_folder alphabetically
+
+    # Ignore a specific filename
+    files_in_folder = [f for f in files_in_folder if f != "test.py"]
+
+    # Sort files alphabetically
     files_in_folder.sort()
-    # Create play_order list from files_in_folder
+
+    # Create full paths
     play_order = [os.path.join(folder_path, file_name) for file_name in files_in_folder]
 
-    file_name = play_order[index]
-    file_path = os.path.join(folder_path, file_name)
-    print(f"{datetime.now()} - Playing {vakit} Ezan: {file_name} - index: {index}")
+    # Safety: avoid index error
+    if not play_order:
+        print("No valid ezan files found.")
+        return 0
+
+    # Select file
+    file_path = play_order[index]
+
+    print(f"{datetime.now()} - Playing {vakit} Ezan: {file_path} - index: {index}")
     play_mp3(file_path)
     upload_log_file(email)
 
@@ -292,11 +301,18 @@ def namaz_vakti():
     aksam_index = 0
     ezan_index = 0
 
+    last_update_day = None
+
     while True:
         try:
+            # --- REFETCH AT 23:50 ONLY ONCE PER DAY ---
             if update_refetch_time():
-                check_and_apply_updates(config['GENERAL']['email'], True)
-                time.sleep(60)
+                today = datetime.now().date()
+                if last_update_day != today:
+                    check_and_apply_updates(config['GENERAL']['email'], True)
+                    last_update_day = today
+                    print("Refetch done at 23:50")
+                    time.sleep(60)
 
             if refetch_time(config['TARGET-TIMES']['target_time'], config['TARGET-TIMES']['target_time1']):
                 data = fetch_data(config['GENERAL']['city'], config['GENERAL']['email'], data)
