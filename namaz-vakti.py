@@ -216,11 +216,20 @@ def fetch_data(city, email, data = None):
 
 
 def refetch_time(target_time, target_time1):
-    current_time = datetime.now().time().strftime('%H:%M:%S')
-    if current_time == target_time or current_time == target_time1:
-        return True
-    else:
-        return False
+    now = datetime.now()
+
+    t1 = datetime.strptime(target_time, "%H:%M:%S").time()
+    t2 = datetime.strptime(target_time1, "%H:%M:%S").time()
+
+    # Convert both to today's datetime
+    dt1 = now.replace(hour=t1.hour, minute=t1.minute, second=t1.second, microsecond=0)
+    dt2 = now.replace(hour=t2.hour, minute=t2.minute, second=t2.second, microsecond=0)
+
+    # 30-second window
+    return (
+        abs((now - dt1).total_seconds()) <= 30
+        or abs((now - dt2).total_seconds()) <= 30
+    )
 
 def update_refetch_time():
     now = datetime.now()
