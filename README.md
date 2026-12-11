@@ -19,6 +19,7 @@ Le Pi joue toujours depuis sa copie locale. Si le serveur ou Internet tombe, il 
 ```bash
 sudo mkdir -p /etc/namaz-vakti
 sudo cp -r pi/* /etc/namaz-vakti/
+sudo cp -n /etc/namaz-vakti/namaz-vakti.ini.example /etc/namaz-vakti/namaz-vakti.ini   # ne remplace jamais un .ini existant
 sudo nano /etc/namaz-vakti/namaz-vakti.ini   # url + jeton copiés depuis l'interface
 sudo cp /etc/namaz-vakti/namaz-vakti.service /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -43,7 +44,7 @@ L'ancien script (1.x) sait encore se mettre à jour depuis `kilinc.fr/namaz-vakt
    ```json
    {
      "update": "2.0.0",
-     "email-du-pi@exemple.fr": { "SERVER": { "url": "https://ton-projet.vercel.app", "token": "nvd_..." } },
+     "email-du-pi@exemple.fr": { "SERVER": { "url": "https://namaz-vakti.kilinc.fr", "token": "nvd_..." } },
      "namaz-vakti": true
    }
    ```

@@ -1,4 +1,4 @@
 ; Copié depuis l'interface web lors de la déclaration du Pi (le jeton n'est affiché qu'une fois).
 [SERVER]
-url = https://ton-projet.vercel.app
+url = https://namaz-vakti.kilinc.fr
 token = nvd_a_remplacer
