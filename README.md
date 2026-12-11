@@ -1,9 +1,57 @@
-Copy service file in /etc/systemd/system/
+# Namaz Vakti — agent Raspberry Pi
 
-$ sudo systemctl enable namaz-vakti.service
+Joue l'ezan aux heures de prière, les alertes 10 et 45 minutes avant, et les oiseaux au lever du soleil.
+Tout se pilote depuis l'interface web hébergée sur Vercel (dépôt `namaz-vakti-frontend`).
 
-$ sudo systemctl stop namaz-vakti.service
+## Fonctionnement
 
-$ sudo systemctl start namaz-vakti.service
+Le Pi n'ouvre aucun port. Toutes les 60 s environ, il appelle `POST /api/device/sync` avec son jeton :
 
-$ systemctl status namaz-vakti.service
+1. Il envoie un compte-rendu (dernier MP3 joué, fichiers présents, disque, température, erreurs, fin du log) ainsi que le hash de son manifeste.
+2. Le serveur répond « rien de neuf » ou un nouveau manifeste, qui contient les horaires de la semaine, les MP3 avec leur SHA-256, les playlists, les alertes, les commandes et la version de l'agent.
+3. Le Pi télécharge seulement les MP3 nouveaux ou modifiés, dans un fichier `.part` renommé uniquement si le checksum est bon. Il efface les MP3 retirés du manifeste.
+4. Il exécute les commandes (reboot, redémarrage du script, MP3 forcé au prochain ezan, lecture immédiate). Les identifiants des commandes exécutées sont mémorisés, donc aucune n'est exécutée deux fois.
+
+Le Pi joue toujours depuis sa copie locale. Si le serveur ou Internet tombe, il continue avec le dernier manifeste, qui contient une semaine d'horaires. Au-delà, il réutilise les derniers horaires connus.
+
+## Installation
+
+```bash
+sudo mkdir -p /etc/namaz-vakti
+sudo cp -r pi/* /etc/namaz-vakti/
+sudo nano /etc/namaz-vakti/namaz-vakti.ini   # url + jeton copiés depuis l'interface
+sudo cp /etc/namaz-vakti/namaz-vakti.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now namaz-vakti.service
+journalctl -u namaz-vakti -f
+```
+
+Dépendances : `python3`, `python3-requests`, `python3-pygame` (déjà présentes sur les Pis actuels).
+
+Fichiers locaux :
+- `mp3/<catégorie>/` : les MP3 (`sabah`, `aksam`, `ezan`, `bird`, `alert10`, `alert45`). Une catégorie n'est jamais vidée tant que la bibliothèque en ligne ne contient aucun fichier de cette catégorie.
+- `data/manifest.json` et `data/state.json` : dernier manifeste et état (commandes exécutées, rotation, événements déjà joués).
+- `namaz-vakti-logs.log` : log avec rotation (1 Mo × 3). La fin du log remonte dans l'interface.
+
+## Migration des Pis existants (sans y toucher physiquement)
+
+L'ancien script (1.x) sait encore se mettre à jour depuis `kilinc.fr/namaz-vakti/updates/`. On s'en sert une dernière fois :
+
+1. Déclare chaque Pi dans l'interface et note son jeton.
+2. Dépose le nouveau `namaz-vakti.py` dans `updates/namaz-vakti/namaz-vakti.py` sur OVH.
+3. Publie un `update.json` qui écrit la nouvelle config de chaque Pi (clé = email du Pi) et déclenche la mise à jour :
+   ```json
+   {
+     "update": "2.0.0",
+     "email-du-pi@exemple.fr": { "SERVER": { "url": "https://ton-projet.vercel.app", "token": "nvd_..." } },
+     "namaz-vakti": true
+   }
+   ```
+4. À 23:50, l'ancien script réécrit `namaz-vakti.ini`, remplace le script et redémarre le Pi. Au redémarrage, le nouvel agent se synchronise, et le Pi apparaît « en ligne » dans l'interface.
+5. Quand tous les Pis sont passés, supprime les identifiants FTP du compte OVH : l'ancien script les contenait en clair (base64).
+
+## Test sans son ni reboot
+
+```bash
+NAMAZ_BASE_DIR=/chemin/de/test NAMAZ_DRY_RUN=1 python3 pi/namaz-vakti.py
+```

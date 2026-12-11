@@ -6,6 +6,7 @@ After=network.target
 Type=simple
 ExecStart=/bin/bash /etc/namaz-vakti/start-namaz-vakti.sh
 WorkingDirectory=/etc/namaz-vakti
+Environment=PYTHONUNBUFFERED=1
 StandardOutput=journal
 StandardError=journal
 Restart=always
