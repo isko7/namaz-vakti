@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+pi/namaz-vakti-logs.log*
+pi/data/
