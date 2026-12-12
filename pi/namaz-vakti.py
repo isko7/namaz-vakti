@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-AGENT_VERSION = "2.0.0"
+AGENT_VERSION = "2.0.1"
 
 BASE_DIR = os.environ.get("NAMAZ_BASE_DIR", "/etc/namaz-vakti")
 CONFIG_FILE = os.path.join(BASE_DIR, "namaz-vakti.ini")
@@ -55,6 +55,36 @@ DEFAULT_POLL = 60
 log = logging.getLogger("namaz-vakti")
 
 
+class PendingLogLines(logging.Handler):
+    """Garde les lignes de log pas encore envoyées au serveur (seules les nouvelles partent à chaque passage)."""
+
+    def __init__(self, maxlen=1000):
+        super().__init__()
+        self.lines = deque(maxlen=maxlen)
+        self.guard = threading.Lock()
+
+    def emit(self, record):
+        try:
+            line = self.format(record).replace("\x00", "")
+        except Exception:  # noqa: BLE001
+            return
+        with self.guard:
+            self.lines.append(line)
+
+    def snapshot(self):
+        with self.guard:
+            return list(self.lines)
+
+    def drop(self, sent):
+        """Retire les lignes envoyées (les plus anciennes), en gardant celles arrivées entre-temps."""
+        with self.guard:
+            for _ in range(min(len(sent), len(self.lines))):
+                self.lines.popleft()
+
+
+pending_logs = PendingLogLines()
+
+
 def setup_logging():
     log.setLevel(logging.INFO)
     fmt = logging.Formatter("%(asctime)s - %(message)s", "%Y-%m-%d %H:%M:%S")
@@ -63,8 +93,10 @@ def setup_logging():
     fh.setFormatter(fmt)
     sh = logging.StreamHandler(sys.stdout)
     sh.setFormatter(fmt)
+    pending_logs.setFormatter(fmt)
     log.addHandler(fh)
     log.addHandler(sh)
+    log.addHandler(pending_logs)
 
 
 # --------------------------------------------------------------------------- utilitaires fichiers
@@ -103,14 +135,6 @@ def file_sha256(path):
                 h.update(chunk)
         _sha_cache[key] = h.hexdigest()
     return _sha_cache[key]
-
-
-def tail(path, n=30):
-    try:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            return [line.rstrip("\n") for line in deque(f, maxlen=n)]
-    except OSError:
-        return []
 
 
 # --------------------------------------------------------------------------- lecture audio
@@ -391,7 +415,6 @@ class Agent:
                            "at": upcoming[0][0].astimezone().isoformat()} if upcoming else None,
             "files_present": self.present_ids(),
             "errors": list(self.errors),
-            "log_tail": tail(LOG_FILE),
         }
         try:
             status["disk_free"] = shutil.disk_usage(BASE_DIR).free
@@ -412,14 +435,18 @@ class Agent:
     def sync_once(self):
         with self.lock:
             acks = list(self.pending_acks)
+        status = self.status()
+        new_lines = pending_logs.snapshot()
+        status["log_new"] = new_lines
         body = {"manifest_hash": self.manifest_hash, "agent_version": AGENT_VERSION,
-                "acks": acks, "status": self.status()}
+                "acks": acks, "status": status}
         r = requests.post(f"{self.server}/api/device/sync", json=body, timeout=(10, 30),
                           headers={"Authorization": f"Bearer {self.token}"})
         if r.status_code == 401:
             raise RuntimeError("jeton refusé par le serveur (révoqué ou incorrect)")
         r.raise_for_status()
         data = r.json()
+        pending_logs.drop(new_lines)
         with self.lock:
             sent = {a["id"] for a in acks}
             self.pending_acks = [a for a in self.pending_acks if a["id"] not in sent]
