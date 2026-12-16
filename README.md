@@ -27,6 +27,25 @@ sudo systemctl enable --now namaz-vakti.service
 journalctl -u namaz-vakti -f
 ```
 
+**Son sur la prise jack.** À faire si le son sort ailleurs (HDMI) ou si le log affiche « ALSA: Couldn't open audio device » :
+
+1. Repérer la prise jack : elle s'appelle `Headphones` dans la liste.
+   ```bash
+   aplay -l
+   ```
+2. Tester la prise jack directement :
+   ```bash
+   speaker-test -D plughw:Headphones -c 2 -t wav -l 1
+   ```
+   Si tu entends « Front left, front right » dans l'enceinte branchée sur le jack, c'est la bonne sortie.
+3. En faire la sortie par défaut pour tout le système, puis redémarrer l'agent :
+   ```bash
+   printf 'pcm.!default {\n  type plug\n  slave.pcm "hw:Headphones"\n}\nctl.!default {\n  type hw\n  card Headphones\n}\n' | sudo tee /etc/asound.conf
+   ```
+   ```bash
+   sudo systemctl restart namaz-vakti
+   ```
+
 Dépendances : `python3`, `python3-requests`, `python3-pygame` (déjà présentes sur les Raspis actuelles).
 
 Fichiers locaux :
