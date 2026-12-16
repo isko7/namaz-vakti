@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-AGENT_VERSION = "2.0.1"
+AGENT_VERSION = "2.0.2"
 
 BASE_DIR = os.environ.get("NAMAZ_BASE_DIR", "/etc/namaz-vakti")
 CONFIG_FILE = os.path.join(BASE_DIR, "namaz-vakti.ini")
@@ -411,8 +411,7 @@ class Agent:
             "forced_next": (self.forced_next or {}).get("name"),
             "today_times": {k: times[k] for k in ("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha") if k in times} if times else None,
             "times_stale": stale,
-            "next_event": {"event": f"{upcoming[0][1]} {PRAYER_NAMES.get(upcoming[0][2], upcoming[0][2])}",
-                           "at": upcoming[0][0].astimezone().isoformat()} if upcoming else None,
+            "next_event": self.describe_event(upcoming[0]) if upcoming else None,
             "files_present": self.present_ids(),
             "errors": list(self.errors),
         }
@@ -431,6 +430,18 @@ class Agent:
         except (OSError, ValueError):
             pass
         return status
+
+    def describe_event(self, event):
+        at, kind, prayer = event
+        out = {"event": f"{kind} {PRAYER_NAMES.get(prayer, prayer)}", "at": at.astimezone().isoformat()}
+        if kind == "ezan":
+            if self.forced_next:
+                out["file"] = f"{self.forced_next.get('name')} (forcé)"
+            else:
+                slot = self.scheduled_for(at.date(), prayer)
+                if slot:
+                    out["file"] = f"{slot.get('name')} (choisi)"
+        return out
 
     def sync_once(self):
         with self.lock:
@@ -518,7 +529,15 @@ class Agent:
         self.save_state()
         return True
 
-    def fire(self, kind, prayer):
+    def scheduled_for(self, day, prayer):
+        """Ezan choisi dans l'interface pour ce créneau (jour + prière), sinon None."""
+        iso = day.isoformat()
+        for s in (self.manifest or {}).get("scheduled") or []:
+            if s.get("date") == iso and s.get("prayer") == prayer:
+                return s
+        return None
+
+    def fire(self, kind, prayer, day=None):
         label = PRAYER_NAMES.get(prayer, prayer)
         if kind == "ezan":
             category = EZAN_CATEGORY[prayer]
@@ -533,6 +552,14 @@ class Agent:
                     self.play(path, f"Ezan {label} (forcé)")
                     return
                 self.error(f"MP3 forcé {forced.get('name')} absent du Pi, MP3 prévu joué à la place")
+            slot = self.scheduled_for(day or date.today(), prayer)
+            if slot:
+                path = self.audio_path(slot.get("audio_id"))
+                if path:
+                    log.info(f"{label} : ezan choisi pour ce créneau {slot.get('name')}")
+                    self.play(path, f"Ezan {label} (choisi)")
+                    return
+                self.error(f"Ezan choisi {slot.get('name')} absent du Pi, ezan prévu joué à la place")
             files = self.playable(category)
             if not files:
                 self.error(f"Aucun MP3 disponible pour {category}")
@@ -560,7 +587,7 @@ class Agent:
                     continue
                 done.append(key)  # noté avant de jouer : jamais rejoué même après un redémarrage
                 self.save_state()
-                self.fire(kind, prayer)
+                self.fire(kind, prayer, at.date())
         while self.play_queue:
             cid, audio_id = self.play_queue.popleft()
             path = self.audio_path(audio_id)
