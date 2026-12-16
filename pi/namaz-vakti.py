@@ -1,13 +1,13 @@
-"""Namaz Vakti - agent Raspberry Pi.
+"""Namaz Vakti - agent Raspi (Raspberry Pi).
 
-Le Pi n'expose aucun port : il interroge régulièrement le serveur (Vercel) avec son jeton.
+La Raspi n'expose aucun port : il interroge régulièrement le serveur (Vercel) avec son jeton.
   * Le serveur renvoie un manifeste : horaires de la semaine, MP3 avec leur SHA-256,
     playlists, alertes, commandes en attente, version de l'agent à installer.
-  * Le Pi ne télécharge que les MP3 nouveaux ou modifiés (fichier temporaire, renommé
+  * La Raspi ne télécharge que les MP3 nouveaux ou modifiés (fichier temporaire, renommé
     seulement si le checksum est bon) et efface ceux qui ont disparu du manifeste.
   * Chaque commande a un identifiant unique, mémorisé localement : jamais exécutée deux fois
     (pas de reboot en boucle).
-  * Tout est joué depuis la copie locale : si le serveur ou la connexion tombe, le Pi
+  * Tout est joué depuis la copie locale : si le serveur ou la connexion tombe, la Raspi
     continue avec le dernier manifeste reçu (une semaine d'horaires d'avance).
 
 Configuration : /etc/namaz-vakti/namaz-vakti.ini
@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-AGENT_VERSION = "2.0.4"
+AGENT_VERSION = "2.0.5"
 
 BASE_DIR = os.environ.get("NAMAZ_BASE_DIR", "/etc/namaz-vakti")
 CONFIG_FILE = os.path.join(BASE_DIR, "namaz-vakti.ini")
@@ -44,7 +44,7 @@ MANIFEST_FILE = os.path.join(DATA_DIR, "manifest.json")
 STATE_FILE = os.path.join(DATA_DIR, "state.json")
 DRY_RUN = os.environ.get("NAMAZ_DRY_RUN") == "1"  # tests : pas de son, pas de reboot
 
-CATEGORIES = ("sabah", "aksam", "ezan", "bird", "alert10", "alert45")
+CATEGORIES = ("sabah", "aksam", "ezan", "bird", "alert10", "alert45", "iftar", "sala")
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 PRAYER_NAMES = {"fajr": "Imsak", "sunrise": "Güneş", "dhuhr": "Öğle", "asr": "İkindi", "maghrib": "Akşam", "isha": "Yatsı"}
 EZAN_CATEGORY = {"fajr": "sabah", "maghrib": "aksam", "dhuhr": "ezan", "asr": "ezan", "isha": "ezan"}
@@ -341,7 +341,7 @@ class Agent:
             payload = c.get("payload") or {}
             log.info(f"Commande reçue : {ctype} {payload or ''} ({cid})")
             if ctype == "reboot":
-                self.ack(cid, True, "redémarrage du Pi")
+                self.ack(cid, True, "redémarrage de la Raspi")
                 self.try_sync_once()  # envoie l'accusé avant de redémarrer si possible
                 self.reboot()
             elif ctype == "restart":
@@ -532,10 +532,27 @@ class Agent:
                 return s
         return None
 
+    def special_for(self, day, prayer):
+        """Son spécial à jouer juste avant cet ezan : son d'iftar (Ramazan) ou salâ (soir de Kandil)."""
+        iso = day.isoformat()
+        for s in (self.manifest or {}).get("specials") or []:
+            if s.get("date") == iso and s.get("prayer") == prayer and s.get("category") in CATEGORIES:
+                return s
+        return None
+
     def fire(self, kind, prayer, day=None):
         label = PRAYER_NAMES.get(prayer, prayer)
         if kind == "ezan":
             category = EZAN_CATEGORY[prayer]
+            special = self.special_for(day or date.today(), prayer)
+            if special:
+                extra = self.playable(special["category"])
+                what = "Son d'iftar" if special["category"] == "iftar" else f"Salâ ({special.get('name') or 'Kandil'})"
+                if extra:
+                    log.info(f"{label} : {what} avant l'ezan")
+                    self.play(random.choice(extra), f"{special['category']} {label}")
+                else:
+                    self.error(f"{what} prévu mais aucun MP3 dans la catégorie {special['category']}")
             slot = self.scheduled_for(day or date.today(), prayer)
             if slot:
                 path = self.audio_path(slot.get("audio_id"))
@@ -543,7 +560,7 @@ class Agent:
                     log.info(f"{label} : ezan choisi pour ce créneau {slot.get('name')}")
                     self.play(path, f"Ezan {label} (choisi)")
                     return
-                self.error(f"Ezan choisi {slot.get('name')} absent du Pi, ezan prévu joué à la place")
+                self.error(f"Ezan choisi {slot.get('name')} absent de la Raspi, ezan prévu joué à la place")
             files = self.playable(category)
             if not files:
                 self.error(f"Aucun MP3 disponible pour {category}")
@@ -578,7 +595,7 @@ class Agent:
             if path and self.play(path, "Lecture à la demande"):
                 self.ack(cid, True, "joué")
             else:
-                self.ack(cid, False, "fichier absent du Pi" if not path else "erreur de lecture")
+                self.ack(cid, False, "fichier absent de la Raspi" if not path else "erreur de lecture")
 
     def run(self):
         log.info(f"Démarrage de l'agent {AGENT_VERSION} (serveur : {self.server or 'non configuré'})")
