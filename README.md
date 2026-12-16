@@ -10,7 +10,7 @@ Le Pi n'ouvre aucun port. Toutes les 60 s environ, il appelle `POST /api/device/
 1. Il envoie un compte-rendu (dernier MP3 joué, fichiers présents, disque, température, erreurs, fin du log) ainsi que le hash de son manifeste.
 2. Le serveur répond « rien de neuf » ou un nouveau manifeste, qui contient les horaires de la semaine, les MP3 avec leur SHA-256, les playlists, les alertes, les commandes et la version de l'agent.
 3. Le Pi télécharge seulement les MP3 nouveaux ou modifiés, dans un fichier `.part` renommé uniquement si le checksum est bon. Il efface les MP3 retirés du manifeste.
-4. Il exécute les commandes (reboot, redémarrage du script, MP3 forcé au prochain ezan, lecture immédiate). Les identifiants des commandes exécutées sont mémorisés, donc aucune n'est exécutée deux fois.
+4. Il exécute les commandes (reboot, redémarrage du script, lecture immédiate). Il joue aussi, à un créneau précis, l'ezan choisi dans le calendrier de l'interface. Les identifiants des commandes exécutées sont mémorisés, donc aucune n'est exécutée deux fois.
 
 Le Pi joue toujours depuis sa copie locale. Si le serveur ou Internet tombe, il continue avec le dernier manifeste, qui contient une semaine d'horaires. Au-delà, il réutilise les derniers horaires connus.
 

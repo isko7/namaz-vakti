@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-AGENT_VERSION = "2.0.3"
+AGENT_VERSION = "2.0.4"
 
 BASE_DIR = os.environ.get("NAMAZ_BASE_DIR", "/etc/namaz-vakti")
 CONFIG_FILE = os.path.join(BASE_DIR, "namaz-vakti.ini")
@@ -181,7 +181,6 @@ class Agent:
         self.pending_acks = state.get("pending_acks", [])  # comptes-rendus de commandes à envoyer
         self.rotation = state.get("rotation", {})          # index de rotation par catégorie
         self.fired = state.get("fired", {})                # {date: [clés d'événements déjà joués]}
-        self.forced_next = state.get("forced_next")        # MP3 forcé pour le prochain ezan
         self.last_played = state.get("last_played")
         self.last_update_attempt = state.get("last_update_attempt", {})
 
@@ -204,7 +203,6 @@ class Agent:
                 "pending_acks": self.pending_acks[-50:],
                 "rotation": self.rotation,
                 "fired": self.fired,
-                "forced_next": self.forced_next,
                 "last_played": self.last_played,
                 "last_update_attempt": self.last_update_attempt,
                 "saved_on": today,
@@ -351,9 +349,7 @@ class Agent:
                 self.try_sync_once()
                 self.restart_requested = True
             elif ctype == "play_next":
-                with self.lock:
-                    self.forced_next = {"command_id": cid, "audio_id": payload.get("audio_id"), "name": payload.get("name")}
-                self.ack(cid, True, f"programmé pour le prochain ezan : {payload.get('name')}")
+                self.ack(cid, False, "commande supprimée : le MP3 forcé au prochain ezan n'existe plus")
             elif ctype == "play_now":
                 with self.lock:
                     self.executed.append(cid)
@@ -408,7 +404,6 @@ class Agent:
         upcoming = [e for e in self.events_for(today) + self.events_for(today + timedelta(days=1)) if e[0] > now]
         status = {
             "last_played": self.last_played,
-            "forced_next": (self.forced_next or {}).get("name"),
             "today_times": {k: times[k] for k in ("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha") if k in times} if times else None,
             "times_stale": stale,
             "next_event": self.describe_event(upcoming[0]) if upcoming else None,
@@ -438,12 +433,9 @@ class Agent:
         at, kind, prayer = event
         out = {"event": f"{kind} {PRAYER_NAMES.get(prayer, prayer)}", "at": at.astimezone().isoformat()}
         if kind == "ezan":
-            if self.forced_next:
-                out["file"] = f"{self.forced_next.get('name')} (forcé)"
-            else:
-                slot = self.scheduled_for(at.date(), prayer)
-                if slot:
-                    out["file"] = f"{slot.get('name')} (choisi)"
+            slot = self.scheduled_for(at.date(), prayer)
+            if slot:
+                out["file"] = f"{slot.get('name')} (choisi)"
         return out
 
     def sync_once(self):
@@ -544,17 +536,6 @@ class Agent:
         label = PRAYER_NAMES.get(prayer, prayer)
         if kind == "ezan":
             category = EZAN_CATEGORY[prayer]
-            forced = self.forced_next
-            if forced:
-                path = self.audio_path(forced.get("audio_id"))
-                with self.lock:
-                    self.forced_next = None
-                self.save_state()
-                if path:
-                    log.info(f"{label} : MP3 forcé {forced.get('name')}")
-                    self.play(path, f"Ezan {label} (forcé)")
-                    return
-                self.error(f"MP3 forcé {forced.get('name')} absent du Pi, MP3 prévu joué à la place")
             slot = self.scheduled_for(day or date.today(), prayer)
             if slot:
                 path = self.audio_path(slot.get("audio_id"))
