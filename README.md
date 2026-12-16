@@ -5,14 +5,14 @@ Tout se pilote depuis l'interface web hébergée sur Vercel (dépôt `namaz-vakt
 
 ## Fonctionnement
 
-Le Pi n'ouvre aucun port. Toutes les 60 s environ, il appelle `POST /api/device/sync` avec son jeton :
+La Raspi n'ouvre aucun port. Toutes les 60 s environ, elle appelle `POST /api/device/sync` avec son jeton :
 
-1. Il envoie un compte-rendu (dernier MP3 joué, fichiers présents, disque, température, erreurs, fin du log) ainsi que le hash de son manifeste.
+1. Elle envoie un compte-rendu (dernier MP3 joué, fichiers présents, disque, température, erreurs, fin du log) ainsi que le hash de son manifeste.
 2. Le serveur répond « rien de neuf » ou un nouveau manifeste, qui contient les horaires de la semaine, les MP3 avec leur SHA-256, les playlists, les alertes, les commandes et la version de l'agent.
-3. Le Pi télécharge seulement les MP3 nouveaux ou modifiés, dans un fichier `.part` renommé uniquement si le checksum est bon. Il efface les MP3 retirés du manifeste.
-4. Il exécute les commandes (reboot, redémarrage du script, lecture immédiate). Il joue aussi, à un créneau précis, l'ezan choisi dans le calendrier de l'interface. Les identifiants des commandes exécutées sont mémorisés, donc aucune n'est exécutée deux fois.
+3. La Raspi télécharge seulement les MP3 nouveaux ou modifiés, dans un fichier `.part` renommé uniquement si le checksum est bon. Elle efface les MP3 retirés du manifeste.
+4. Elle exécute les commandes (reboot, redémarrage du script, lecture immédiate). Elle joue aussi, à un créneau précis, l'ezan choisi dans le calendrier de l'interface. Les identifiants des commandes exécutées sont mémorisés, donc aucune n'est exécutée deux fois.
 
-Le Pi joue toujours depuis sa copie locale. Si le serveur ou Internet tombe, il continue avec le dernier manifeste, qui contient une semaine d'horaires. Au-delà, il réutilise les derniers horaires connus.
+La Raspi joue toujours depuis sa copie locale. Si le serveur ou Internet tombe, elle continue avec le dernier manifeste, qui contient une semaine d'horaires. Au-delà, elle réutilise les derniers horaires connus.
 
 ## Installation
 
@@ -27,20 +27,20 @@ sudo systemctl enable --now namaz-vakti.service
 journalctl -u namaz-vakti -f
 ```
 
-Dépendances : `python3`, `python3-requests`, `python3-pygame` (déjà présentes sur les Pis actuels).
+Dépendances : `python3`, `python3-requests`, `python3-pygame` (déjà présentes sur les Raspis actuelles).
 
 Fichiers locaux :
 - `mp3/<catégorie>/` : les MP3 (`sabah`, `aksam`, `ezan`, `bird`, `alert10`, `alert45`). Une catégorie n'est jamais vidée tant que la bibliothèque en ligne ne contient aucun fichier de cette catégorie.
 - `data/manifest.json` et `data/state.json` : dernier manifeste et état (commandes exécutées, rotation, événements déjà joués).
 - `namaz-vakti-logs.log` : log avec rotation (1 Mo × 3). La fin du log remonte dans l'interface.
 
-## Migration des Pis existants (sans y toucher physiquement)
+## Migration des Raspis existantes (sans y toucher physiquement)
 
 L'ancien script (1.x) sait encore se mettre à jour depuis `kilinc.fr/namaz-vakti/updates/`. On s'en sert une dernière fois :
 
-1. Déclare chaque Pi dans l'interface et note son jeton.
+1. Déclare chaque Raspi dans l'interface et note son jeton.
 2. Dépose le nouveau `namaz-vakti.py` dans `updates/namaz-vakti/namaz-vakti.py` sur OVH.
-3. Publie un `update.json` qui écrit la nouvelle config de chaque Pi (clé = email du Pi) et déclenche la mise à jour :
+3. Publie un `update.json` qui écrit la nouvelle config de chaque Raspi (clé = email de la Raspi) et déclenche la mise à jour :
    ```json
    {
      "update": "2.0.0",
@@ -48,8 +48,8 @@ L'ancien script (1.x) sait encore se mettre à jour depuis `kilinc.fr/namaz-vakt
      "namaz-vakti": true
    }
    ```
-4. À 23:50, l'ancien script réécrit `namaz-vakti.ini`, remplace le script et redémarre le Pi. Au redémarrage, le nouvel agent se synchronise, et le Pi apparaît « en ligne » dans l'interface.
-5. Quand tous les Pis sont passés, supprime les identifiants FTP du compte OVH : l'ancien script les contenait en clair (base64).
+4. À 23:50, l'ancien script réécrit `namaz-vakti.ini`, remplace le script et redémarre la Raspi. Au redémarrage, le nouvel agent se synchronise, et la Raspi apparaît « en ligne » dans l'interface.
+5. Quand toutes les Raspis sont passées, supprime les identifiants FTP du compte OVH : l'ancien script les contenait en clair (base64).
 
 ## Test sans son ni reboot
 
