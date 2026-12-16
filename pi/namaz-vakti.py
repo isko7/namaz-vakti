@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-AGENT_VERSION = "2.0.2"
+AGENT_VERSION = "2.0.3"
 
 BASE_DIR = os.environ.get("NAMAZ_BASE_DIR", "/etc/namaz-vakti")
 CONFIG_FILE = os.path.join(BASE_DIR, "namaz-vakti.ini")
@@ -413,6 +413,9 @@ class Agent:
             "times_stale": stale,
             "next_event": self.describe_event(upcoming[0]) if upcoming else None,
             "files_present": self.present_ids(),
+            # Position dans la rotation (prochain index par catégorie) : l'interface en déduit
+            # quel ezan sera joué à chaque créneau à venir.
+            "rotation": dict(self.rotation),
             "errors": list(self.errors),
         }
         try:
