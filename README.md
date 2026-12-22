@@ -46,6 +46,20 @@ journalctl -u namaz-vakti -f
    sudo systemctl restart namaz-vakti
    ```
 
+**Son qui grésille au bout de quelques jours.**
+
+1. Mets l'agent à jour (2.0.6 ou plus récent) depuis la page **Agent Raspi** de l'interface. Avant, la sortie audio restait ouverte en permanence et finissait par grésiller. Depuis la 2.0.6, l'agent l'ouvre seulement le temps de la lecture, avec un tampon plus grand.
+2. Vérifie l'alimentation : la tuile « Température · alimentation » de la page de la Raspi signale une sous-tension. Sur la Raspi :
+   ```bash
+   vcgencmd get_throttled
+   ```
+   `throttled=0x0` : tout va bien. Toute autre valeur (par exemple `0x50005`) signale une sous-tension : la Raspi manque de courant, et le son grésille. Utilise une alimentation suffisante (officielle 5,1 V : 3 A pour une Raspi 4, 2,5 A pour une Raspi 3), et branche le haut-parleur sur un chargeur USB séparé plutôt que sur la Raspi. Ça évite aussi le bourdonnement de « boucle de masse ».
+3. Si ça grésille encore, redémarre seulement l'agent, sans redémarrer la Raspi : bouton **Redémarrer le script** dans l'État de la Raspi, ou bien :
+   ```bash
+   sudo systemctl restart namaz-vakti
+   ```
+   Le son redevient net : c'est l'agent, signale-le. Il reste sale : c'est l'alimentation ou le haut-parleur. La sortie jack de la Raspi est aussi assez sensible : une petite carte son USB donne un son plus propre.
+
 Dépendances : `python3`, `python3-requests`, `python3-pygame` (déjà présentes sur les Raspis actuelles).
 
 Fichiers locaux :

@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-AGENT_VERSION = "2.0.5"
+AGENT_VERSION = "2.0.6"
 
 BASE_DIR = os.environ.get("NAMAZ_BASE_DIR", "/etc/namaz-vakti")
 CONFIG_FILE = os.path.join(BASE_DIR, "namaz-vakti.ini")
@@ -51,6 +51,8 @@ EZAN_CATEGORY = {"fajr": "sabah", "maghrib": "aksam", "dhuhr": "ezan", "asr": "e
 SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 EVENT_WINDOW = timedelta(minutes=2)  # un événement raté de moins de 2 min est quand même joué
 DEFAULT_POLL = 60
+AUDIO_FREQ = 44100
+AUDIO_BUFFER = 4096  # ~90 ms : pas de coupure quand la Raspi est occupée (synchro, carte SD)
 
 log = logging.getLogger("namaz-vakti")
 
@@ -140,27 +142,85 @@ def file_sha256(path):
 # --------------------------------------------------------------------------- lecture audio
 
 class Player:
-    def __init__(self):
-        self.pygame = None
+    """Lecture des MP3. La sortie audio n'est ouverte que le temps de la lecture, puis refermée :
+    laissée ouverte des jours entiers, la sortie jack de la Raspi finit par grésiller."""
 
-    def play(self, path):
-        log.info(f"Lecture : {path}")
+    def play(self, path, repeat=1):
+        note = power_note()
+        log.info(f"Lecture : {path}" + (f" ×{repeat}" if repeat > 1 else "") + (f" ({note})" if note else ""))
         if DRY_RUN:
             return
+        os.environ.setdefault("SDL_AUDIODRIVER", "alsa")  # service système : ALSA directement, sans serveur de son
+        import pygame
+        mixer = pygame.mixer
         try:
-            if self.pygame is None:
-                import pygame
-                pygame.mixer.init()
-                self.pygame = pygame
-            self.pygame.mixer.music.load(path)
-            self.pygame.mixer.music.play()
-            clock = self.pygame.time.Clock()
-            while self.pygame.mixer.music.get_busy():
-                clock.tick(10)
+            mixer.init(frequency=AUDIO_FREQ, size=-16, channels=2, buffer=AUDIO_BUFFER)
+            clock = pygame.time.Clock()
+            for _ in range(repeat):
+                mixer.music.load(path)
+                try:
+                    mixer.music.play(fade_ms=150)  # départ en fondu : pas de « clic » à l'ouverture
+                except TypeError:                   # pygame 1.9 : pas de fondu
+                    mixer.music.play()
+                while mixer.music.get_busy():
+                    clock.tick(10)
         except Exception as e:  # noqa: BLE001 - un problème audio ne doit jamais arrêter l'agent
             log.info(f"Erreur audio : {e}")
-            self.pygame = None
             raise
+        finally:
+            try:
+                mixer.quit()  # ferme la sortie audio jusqu'à la prochaine lecture
+            except Exception:  # noqa: BLE001
+                pass
+
+
+# --------------------------------------------------------------------------- santé de la Raspi
+
+def throttled_flags():
+    """Indicateurs du firmware (vcgencmd get_throttled) : sous-tension, fréquence bridée, surchauffe.
+    0 = rien à signaler ; None = inconnu (pas une Raspberry Pi, ou outil absent)."""
+    try:
+        with open("/sys/devices/platform/soc/soc:firmware/get_throttled") as f:
+            return int(f.read().strip(), 16)
+    except (OSError, ValueError):
+        pass
+    try:
+        out = subprocess.run(["vcgencmd", "get_throttled"], capture_output=True, text=True, timeout=3).stdout
+        return int(out.strip().split("=", 1)[1], 16)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def power_note():
+    """Résumé lisible des problèmes d'alimentation (vide si tout va bien)."""
+    t = throttled_flags()
+    if not t:
+        return ""
+    if t & 0x1:
+        return f"sous-tension en ce moment (0x{t:x})"
+    if t & 0x10000:
+        return f"sous-tension détectée depuis le démarrage (0x{t:x})"
+    return f"Raspi bridée (chaleur ou fréquence, 0x{t:x})"
+
+
+def memory_info():
+    """Mémoire disponible de la Raspi et mémoire utilisée par l'agent, en Mo."""
+    out = {}
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemAvailable:"):
+                    out["mem_available_mb"] = int(line.split()[1]) // 1024
+    except (OSError, ValueError):
+        pass
+    try:
+        with open("/proc/self/status") as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    out["agent_rss_mb"] = round(int(line.split()[1]) / 1024, 1)
+    except (OSError, ValueError):
+        pass
+    return out
 
 
 # --------------------------------------------------------------------------- agent
@@ -427,6 +487,12 @@ class Agent:
                 status["cpu_temp"] = round(int(f.read()) / 1000, 1)
         except (OSError, ValueError):
             pass
+        status["throttled"] = throttled_flags()  # sous-tension / bridage : son qui grésille, Raspi instable
+        try:
+            status["load"] = round(os.getloadavg()[0], 2)
+        except OSError:
+            pass
+        status.update(memory_info())
         return status
 
     def describe_event(self, event):
@@ -513,8 +579,7 @@ class Agent:
 
     def play(self, path, event, repeat=1):
         try:
-            for _ in range(repeat):
-                self.player.play(path)
+            self.player.play(path, repeat=repeat)
         except Exception:  # noqa: BLE001
             self.error(f"Lecture impossible : {os.path.basename(path)}")
             return False
