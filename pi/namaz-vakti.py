@@ -1,6 +1,6 @@
 """Namaz Vakti - agent Raspi (Raspberry Pi).
 
-La Raspi n'expose aucun port : il interroge régulièrement le serveur (Vercel) avec son jeton.
+La Raspi n'expose aucun port : elle interroge régulièrement le serveur (Vercel) avec son jeton.
   * Le serveur renvoie un manifeste : horaires de la semaine, MP3 avec leur SHA-256,
     playlists, alertes, commandes en attente, version de l'agent à installer.
   * La Raspi ne télécharge que les MP3 nouveaux ou modifiés (fichier temporaire, renommé
@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-AGENT_VERSION = "2.0.6"
+AGENT_VERSION = "2.0.7"
 
 BASE_DIR = os.environ.get("NAMAZ_BASE_DIR", "/etc/namaz-vakti")
 CONFIG_FILE = os.path.join(BASE_DIR, "namaz-vakti.ini")
@@ -44,7 +44,7 @@ MANIFEST_FILE = os.path.join(DATA_DIR, "manifest.json")
 STATE_FILE = os.path.join(DATA_DIR, "state.json")
 DRY_RUN = os.environ.get("NAMAZ_DRY_RUN") == "1"  # tests : pas de son, pas de reboot
 
-CATEGORIES = ("sabah", "aksam", "ezan", "bird", "alert10", "alert45", "iftar", "sala")
+CATEGORIES = ("sabah", "aksam", "ezan", "dua", "bird", "alert10", "alert45", "iftar", "sala")
 PRAYERS = ("fajr", "dhuhr", "asr", "maghrib", "isha")
 PRAYER_NAMES = {"fajr": "Imsak", "sunrise": "Güneş", "dhuhr": "Öğle", "asr": "İkindi", "maghrib": "Akşam", "isha": "Yatsı"}
 EZAN_CATEGORY = {"fajr": "sabah", "maghrib": "aksam", "dhuhr": "ezan", "asr": "ezan", "isha": "ezan"}
@@ -305,16 +305,15 @@ class Agent:
             h, m = (int(x) for x in hhmm.split(":")[:2])
             return datetime.combine(day, datetime.min.time()).replace(hour=h, minute=m) - timedelta(minutes=minus)
 
-        for p in PRAYERS:
+        # Alertes avant chaque ezan, et avant le lever du soleil (fin du temps de la prière du matin).
+        for p in PRAYERS + ("sunrise",):
             if not times.get(p):
                 continue
-            events.append((at(times[p]), "ezan", p))
+            events.append((at(times[p]), "bird" if p == "sunrise" else "ezan", p))
             if alerts.get("alert10", True):
                 events.append((at(times[p], 10), "alert10", p))
             if alerts.get("alert45", True):
                 events.append((at(times[p], 45), "alert45", p))
-        if times.get("sunrise"):
-            events.append((at(times["sunrise"]), "bird", "sunrise"))
         return sorted(events)
 
     # ----------------------------------------------------------------- fichiers
@@ -571,18 +570,33 @@ class Agent:
         except OSError:
             return []
 
+    def dua_files(self):
+        """MP3 actifs de l'ezan duası, présents sur la Raspi. Contrairement aux ezans, pas de repli sur le
+        contenu du dossier : si tout est désactivé dans l'interface, rien n'est lu après l'ezan."""
+        if not ((self.manifest or {}).get("after_ezan") or {}).get("dua"):
+            return []
+        by_id = {f["id"]: f for f in self.manifest_files()}
+        wanted = [by_id[i] for i in ((self.manifest.get("playlists") or {}).get("dua") or []) if i in by_id]
+        ready = [self.local_path(f) for f in wanted if self.file_ok(f)]
+        if wanted and not ready:
+            self.error("Ezan duası pas encore téléchargée")
+        return ready
+
     def audio_path(self, audio_id):
         for f in self.manifest_files():
             if f["id"] == audio_id and self.file_ok(f):
                 return self.local_path(f)
         return None
 
-    def play(self, path, event, repeat=1):
+    def play(self, path, event, repeat=1, remember=True):
+        """Joue un MP3. remember=False : lu à la suite d'un ezan, qui reste le « dernier joué » de l'interface."""
         try:
             self.player.play(path, repeat=repeat)
         except Exception:  # noqa: BLE001
             self.error(f"Lecture impossible : {os.path.basename(path)}")
             return False
+        if not remember:
+            return True
         with self.lock:
             self.last_played = {"file": os.path.basename(path), "event": event,
                                 "at": datetime.now().astimezone().isoformat()}
@@ -605,6 +619,15 @@ class Agent:
                 return s
         return None
 
+    def play_ezan(self, path, event, label):
+        """Un ezan, puis l'ezan duası juste après (s'il a bien été joué)."""
+        if not self.play(path, event):
+            return
+        duas = self.dua_files()
+        if duas:
+            log.info(f"{label} : ezan duası après l'ezan")
+            self.play(random.choice(duas), f"dua {label}", remember=False)
+
     def fire(self, kind, prayer, day=None):
         label = PRAYER_NAMES.get(prayer, prayer)
         if kind == "ezan":
@@ -623,7 +646,7 @@ class Agent:
                 path = self.audio_path(slot.get("audio_id"))
                 if path:
                     log.info(f"{label} : ezan choisi pour ce créneau {slot.get('name')}")
-                    self.play(path, f"Ezan {label} (choisi)")
+                    self.play_ezan(path, f"Ezan {label} (choisi)", label)
                     return
                 self.error(f"Ezan choisi {slot.get('name')} absent de la Raspi, ezan prévu joué à la place")
             files = self.playable(category)
@@ -632,7 +655,7 @@ class Agent:
                 return
             idx = self.rotation.get(category, 0) % len(files)
             self.rotation[category] = (idx + 1) % len(files)
-            self.play(files[idx], f"Ezan {label}")
+            self.play_ezan(files[idx], f"Ezan {label}", label)
         else:
             files = self.playable(kind)
             if not files:
