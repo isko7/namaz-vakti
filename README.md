@@ -1,6 +1,6 @@
 # Namaz Vakti — agent Raspberry Pi
 
-Joue l'ezan aux heures de prière, les alertes 10 et 45 minutes avant, et les oiseaux au lever du soleil.
+Joue l'ezan aux heures de prière puis l'ezan duası juste après, et les oiseaux au lever du soleil. Des alertes sont jouées 45 et 10 minutes avant chaque ezan et avant le lever du soleil.
 Tout se pilote depuis l'interface web hébergée sur Vercel (dépôt `namaz-vakti-frontend`).
 
 ## Fonctionnement
@@ -63,7 +63,7 @@ journalctl -u namaz-vakti -f
 Dépendances : `python3`, `python3-requests`, `python3-pygame` (déjà présentes sur les Raspis actuelles).
 
 Fichiers locaux :
-- `mp3/<catégorie>/` : les MP3 (`sabah`, `aksam`, `ezan`, `bird`, `alert10`, `alert45`). Une catégorie n'est jamais vidée tant que la bibliothèque en ligne ne contient aucun fichier de cette catégorie.
+- `mp3/<catégorie>/` : les MP3 (`sabah`, `aksam`, `ezan`, `dua`, `bird`, `alert10`, `alert45`, `sala`). Une catégorie n'est jamais vidée tant que la bibliothèque en ligne ne contient aucun fichier de cette catégorie.
 - `data/manifest.json` et `data/state.json` : dernier manifeste et état (commandes exécutées, rotation, événements déjà joués).
 - `namaz-vakti-logs.log` : log avec rotation (1 Mo × 3). La fin du log remonte dans l'interface.
 
