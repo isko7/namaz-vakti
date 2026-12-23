@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-AGENT_VERSION = "2.0.7"
+AGENT_VERSION = "2.0.8"
 
 BASE_DIR = os.environ.get("NAMAZ_BASE_DIR", "/etc/namaz-vakti")
 CONFIG_FILE = os.path.join(BASE_DIR, "namaz-vakti.ini")
@@ -249,6 +249,7 @@ class Agent:
         self.restart_requested = False
         self.player = Player()
         self.sync_failures = 0
+        self.last_busy = 0.0  # durée du dernier passage de la boucle, lectures comprises (secondes)
         self.stop = threading.Event()
 
     # ----------------------------------------------------------------- état persistant
@@ -314,6 +315,13 @@ class Agent:
                 events.append((at(times[p], 10), "alert10", p))
             if alerts.get("alert45", True):
                 events.append((at(times[p], 45), "alert45", p))
+        # Salâs (jeudi soir, vendredi, soirs de Kandil) : le site donne la date et l'heure, bien avant l'ezan.
+        for s in (self.manifest or {}).get("salas") or []:
+            if s.get("date") == day.isoformat() and s.get("prayer") in PRAYERS:
+                try:
+                    events.append((at(s["time"]), "sala", s["prayer"]))
+                except (KeyError, ValueError, AttributeError):
+                    log.info(f"Salâ illisible, ignorée : {s}")  # ne doit jamais empêcher un ezan
         return sorted(events)
 
     # ----------------------------------------------------------------- fichiers
@@ -612,7 +620,10 @@ class Agent:
         return None
 
     def special_for(self, day, prayer):
-        """Son spécial à jouer juste avant cet ezan : son d'iftar (Ramazan) ou salâ (soir de Kandil)."""
+        """Ancien format du site : son à jouer juste avant cet ezan (iftar, salâ de Kandil).
+        Un site à jour envoie « salas » (voir events_for) ; il ne garde « specials » que pour les agents <= 2.0.7."""
+        if "salas" in (self.manifest or {}):
+            return None
         iso = day.isoformat()
         for s in (self.manifest or {}).get("specials") or []:
             if s.get("date") == iso and s.get("prayer") == prayer and s.get("category") in CATEGORIES:
@@ -666,9 +677,11 @@ class Agent:
 
     def scheduler_tick(self):
         now = datetime.now()
+        # Ezan dont l'heure est passée pendant une longue lecture (salâ, lecture à la demande) : joué dès la fin.
+        ezan_window = EVENT_WINDOW + timedelta(seconds=self.last_busy)
         for day in (now.date() - timedelta(days=1), now.date()):
             for at, kind, prayer in self.events_for(day):
-                if not (at <= now <= at + EVENT_WINDOW):
+                if not (at <= now <= at + (ezan_window if kind == "ezan" else EVENT_WINDOW)):
                     continue
                 key = f"{kind}:{prayer}"
                 done = self.fired.setdefault(at.date().isoformat(), [])
@@ -692,10 +705,12 @@ class Agent:
         else:
             threading.Thread(target=self.sync_loop, daemon=True).start()
         while not self.restart_requested:
+            started = time.monotonic()  # pas l'horloge système : elle peut sauter de plusieurs heures au démarrage
             try:
                 self.scheduler_tick()
             except Exception as e:  # noqa: BLE001
                 self.error(f"Erreur dans la boucle principale : {e}")
+            self.last_busy = time.monotonic() - started
             time.sleep(5)
         self.stop.set()
         self.save_state()

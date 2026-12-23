@@ -1,6 +1,6 @@
 # Namaz Vakti — agent Raspberry Pi
 
-Joue l'ezan aux heures de prière puis l'ezan duası juste après, et les oiseaux au lever du soleil. Des alertes sont jouées 45 et 10 minutes avant chaque ezan et avant le lever du soleil.
+Joue l'ezan aux heures de prière puis l'ezan duası juste après, et les oiseaux au lever du soleil. Des alertes sont jouées 45 et 10 minutes avant chaque ezan et avant le lever du soleil. La salâ peut être jouée le jeudi soir, le vendredi et les soirs de Kandil, avant l'ezan.
 Tout se pilote depuis l'interface web hébergée sur Vercel (dépôt `namaz-vakti-frontend`).
 
 ## Fonctionnement
@@ -10,7 +10,7 @@ La Raspi n'ouvre aucun port. Toutes les 60 s environ, elle appelle `POST /api/de
 1. Elle envoie un compte-rendu (dernier MP3 joué, fichiers présents, disque, température, erreurs, fin du log) ainsi que le hash de son manifeste.
 2. Le serveur répond « rien de neuf » ou un nouveau manifeste, qui contient les horaires de la semaine, les MP3 avec leur SHA-256, les playlists, les alertes, les commandes et la version de l'agent.
 3. La Raspi télécharge seulement les MP3 nouveaux ou modifiés, dans un fichier `.part` renommé uniquement si le checksum est bon. Elle efface les MP3 retirés du manifeste.
-4. Elle exécute les commandes (reboot, redémarrage du script, lecture immédiate). Elle joue aussi, à un créneau précis, l'ezan choisi dans le calendrier de l'interface. Les identifiants des commandes exécutées sont mémorisés, donc aucune n'est exécutée deux fois.
+4. Elle exécute les commandes (reboot, redémarrage du script, lecture immédiate). Elle joue aussi, à un créneau précis, l'ezan choisi dans le calendrier de l'interface, et la salâ à l'heure calculée par le site. Les identifiants des commandes exécutées sont mémorisés, donc aucune n'est exécutée deux fois.
 
 La Raspi joue toujours depuis sa copie locale. Si le serveur ou Internet tombe, elle continue avec le dernier manifeste, qui contient une semaine d'horaires. Au-delà, elle réutilise les derniers horaires connus.
 
