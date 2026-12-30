@@ -1,0 +1,32 @@
+<resources>
+    <string name="lang">de</string>
+    <string name="settings">Widgets und Benachrichtigung</string>
+    <string name="my_city">Meine Stadt</string>
+    <string name="choose_city">Stadt wählen</string>
+    <string name="loading">Wird geladen…</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="no_network">Keine Verbindung. Versuche es gleich noch einmal.</string>
+    <string name="notification">Benachrichtigung mit Countdown</string>
+    <string name="notification_note">Sie bleibt sichtbar, ohne Ton. Wischst du sie weg, kommt sie zur nächsten Gebetszeit zurück.</string>
+    <string name="widgets">Widgets</string>
+    <string name="widgets_note">Gebetszeiten und Countdown auf dem Startbildschirm.</string>
+    <string name="widget_medium">Mittleres Widget hinzufügen</string>
+    <string name="widget_small">Kleines Widget hinzufügen</string>
+    <string name="widget_medium_name">Zeiten des Tages</string>
+    <string name="widget_small_name">Nächster Adhan</string>
+    <string name="widget_waiting">Warten auf Verbindung.\nZum Öffnen tippen.</string>
+    <string name="open">Namaz Vakti öffnen</string>
+    <string name="version">Version %1$s</string>
+    <string name="before_ezan">bis zum Adhan</string>
+    <string name="before_sunrise">bis Sonnenaufgang</string>
+    <string name="prayer_at">%1$s um %2$s</string>
+    <string name="city_then">%1$s · danach %2$s um %3$s</string>
+    <string name="channel_countdown">Countdown</string>
+    <string name="channel_update">Neue Version</string>
+    <string name="update_available">Neue Version verfügbar</string>
+    <string name="update_tap">Zum Installieren tippen.</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_busy">Wird heruntergeladen…</string>
+    <string name="update_failed">Update fehlgeschlagen. Versuche es später noch einmal.</string>
+    <string name="update_allow">Erlaube Namaz Vakti, das Update zu installieren, und komm dann zurück.</string>
+</resources>

@@ -3,6 +3,8 @@
 Joue l'ezan aux heures de prière puis l'ezan duası juste après, et les oiseaux au lever du soleil. Des alertes sont jouées 45 et 10 minutes avant chaque ezan et avant le lever du soleil. La salâ peut être jouée le jeudi soir, le vendredi et les soirs de Kandil, avant l'ezan.
 Tout se pilote depuis l'interface web hébergée sur Vercel (dépôt `namaz-vakti-frontend`).
 
+L'appli Android (site en plein écran, widgets, notification) est dans [`android/`](android/README.md).
+
 ## Fonctionnement
 
 La Raspi n'ouvre aucun port. Toutes les 60 s environ, elle appelle `POST /api/device/sync` avec son jeton :

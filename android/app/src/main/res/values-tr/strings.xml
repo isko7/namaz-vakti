@@ -1,0 +1,32 @@
+<resources>
+    <string name="lang">tr</string>
+    <string name="settings">Widget ve bildirim</string>
+    <string name="my_city">Şehrim</string>
+    <string name="choose_city">Şehir seç</string>
+    <string name="loading">Yükleniyor…</string>
+    <string name="retry">Tekrar dene</string>
+    <string name="no_network">Bağlantı yok. Birazdan tekrar dene.</string>
+    <string name="notification">Geri sayımlı bildirim</string>
+    <string name="notification_note">Sessizdir ve ekranda kalır. Kaydırıp kapatırsan sonraki vakitte geri gelir.</string>
+    <string name="widgets">Widget\'lar</string>
+    <string name="widgets_note">Ana ekranda vakitler ve geri sayım.</string>
+    <string name="widget_medium">Orta widget\'ı ekle</string>
+    <string name="widget_small">Küçük widget\'ı ekle</string>
+    <string name="widget_medium_name">Günün vakitleri</string>
+    <string name="widget_small_name">Sıradaki ezan</string>
+    <string name="widget_waiting">Vakitler için bağlantı bekleniyor.\nAçmak için dokun.</string>
+    <string name="open">Namaz Vakti\'yi aç</string>
+    <string name="version">Sürüm %1$s</string>
+    <string name="before_ezan">ezana kalan</string>
+    <string name="before_sunrise">güneşe kalan</string>
+    <string name="prayer_at">%1$s %2$s</string>
+    <string name="city_then">%1$s · sonra %2$s %3$s</string>
+    <string name="channel_countdown">Geri sayım</string>
+    <string name="channel_update">Yeni sürüm</string>
+    <string name="update_available">Yeni sürüm var</string>
+    <string name="update_tap">Yüklemek için dokun.</string>
+    <string name="update_install">Yükle</string>
+    <string name="update_busy">İndiriliyor…</string>
+    <string name="update_failed">Güncelleme başarısız. Daha sonra tekrar dene.</string>
+    <string name="update_allow">Namaz Vakti\'nin güncellemeyi yüklemesine izin ver, sonra buraya dön.</string>
+</resources>

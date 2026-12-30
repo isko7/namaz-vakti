@@ -1,0 +1,32 @@
+<resources>
+    <string name="lang">ar</string>
+    <string name="settings">الأدوات والإشعار</string>
+    <string name="my_city">مدينتي</string>
+    <string name="choose_city">اختيار المدينة</string>
+    <string name="loading">جارٍ التحميل…</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="no_network">لا يوجد اتصال. حاول مجددًا بعد قليل.</string>
+    <string name="notification">إشعار مع عد تنازلي</string>
+    <string name="notification_note">يبقى ظاهرًا بلا صوت. إذا أزلته يعود عند الوقت التالي.</string>
+    <string name="widgets">الأدوات</string>
+    <string name="widgets_note">المواقيت والعد التنازلي على الشاشة الرئيسية.</string>
+    <string name="widget_medium">إضافة الأداة المتوسطة</string>
+    <string name="widget_small">إضافة الأداة الصغيرة</string>
+    <string name="widget_medium_name">مواقيت اليوم</string>
+    <string name="widget_small_name">الأذان القادم</string>
+    <string name="widget_waiting">بانتظار الاتصال.\nالمس للفتح.</string>
+    <string name="open">فتح Namaz Vakti</string>
+    <string name="version">الإصدار %1$s</string>
+    <string name="before_ezan">حتى الأذان</string>
+    <string name="before_sunrise">حتى الشروق</string>
+    <string name="prayer_at">%1$s %2$s</string>
+    <string name="city_then">%1$s · ثم %2$s %3$s</string>
+    <string name="channel_countdown">العد التنازلي</string>
+    <string name="channel_update">إصدار جديد</string>
+    <string name="update_available">يتوفر إصدار جديد</string>
+    <string name="update_tap">المس للتثبيت.</string>
+    <string name="update_install">تثبيت</string>
+    <string name="update_busy">جارٍ التنزيل…</string>
+    <string name="update_failed">فشل التحديث. حاول لاحقًا.</string>
+    <string name="update_allow">اسمح لـ Namaz Vakti بتثبيت التحديث ثم عد إلى هنا.</string>
+</resources>

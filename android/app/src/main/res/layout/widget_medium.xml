@@ -1,0 +1,51 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:background="@drawable/widget_night" android:clipToOutline="true" android:theme="@style/Widget" android:layoutDirection="ltr">
+    <ImageView android:id="@+id/sky" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingStart="12dp"
+        android:paddingEnd="12dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+        <LinearLayout android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+            android:paddingStart="4dp" android:paddingEnd="4dp">
+            <TextView android:id="@+id/city" style="@style/W.Bold" android:layout_width="0dp" android:layout_weight="1" android:textSize="13dp" />
+            <TextView android:id="@+id/date" style="@style/W" android:layout_width="wrap_content" android:textSize="13dp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="4dp" android:paddingEnd="4dp">
+                <TextView android:id="@+id/prayer" style="@style/W" android:textSize="15dp" />
+                <TextView android:id="@+id/time" style="@style/W.Bold" android:textSize="34dp" />
+            </LinearLayout>
+            <FrameLayout android:layout_width="144dp" android:layout_height="66dp">
+                <ImageView android:id="@+id/box" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+                    <Chronometer android:id="@+id/countdown" style="@style/W.Bold" android:textAlignment="center" android:gravity="center" android:textSize="27dp" />
+                    <TextView android:id="@+id/label" style="@style/W" android:textAlignment="center" android:gravity="center" android:textSize="11.5dp" android:alpha=".9" android:layout_marginTop="-1dp" />
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:background="@drawable/row" android:layoutDirection="locale" android:padding="4dp">
+            <LinearLayout android:id="@+id/cell1" style="@style/Cell">
+                <TextView android:id="@+id/name1" style="@style/CellName" />
+                <TextView android:id="@+id/time1" style="@style/W.Bold" android:textAlignment="center" android:gravity="center" android:textSize="13.5dp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/cell2" style="@style/Cell">
+                <TextView android:id="@+id/name2" style="@style/CellName" />
+                <TextView android:id="@+id/time2" style="@style/W.Bold" android:textAlignment="center" android:gravity="center" android:textSize="13.5dp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/cell3" style="@style/Cell">
+                <TextView android:id="@+id/name3" style="@style/CellName" />
+                <TextView android:id="@+id/time3" style="@style/W.Bold" android:textAlignment="center" android:gravity="center" android:textSize="13.5dp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/cell4" style="@style/Cell">
+                <TextView android:id="@+id/name4" style="@style/CellName" />
+                <TextView android:id="@+id/time4" style="@style/W.Bold" android:textAlignment="center" android:gravity="center" android:textSize="13.5dp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/cell5" style="@style/Cell">
+                <TextView android:id="@+id/name5" style="@style/CellName" />
+                <TextView android:id="@+id/time5" style="@style/W.Bold" android:textAlignment="center" android:gravity="center" android:textSize="13.5dp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/cell6" style="@style/Cell">
+                <TextView android:id="@+id/name6" style="@style/CellName" />
+                <TextView android:id="@+id/time6" style="@style/W.Bold" android:textAlignment="center" android:gravity="center" android:textSize="13.5dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

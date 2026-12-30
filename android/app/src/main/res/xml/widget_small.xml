@@ -1,0 +1,5 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:initialLayout="@layout/widget_empty" android:previewImage="@drawable/preview_small" android:configure="fr.kilinc.namazvakti.WidgetCityActivity"
+    android:minWidth="110dp" android:minHeight="110dp" android:minResizeWidth="110dp" android:minResizeHeight="96dp" android:targetCellWidth="2" android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" android:widgetFeatures="reconfigurable" android:description="@string/widgets_note"
+    android:updatePeriodMillis="0" tools:targetApi="31" />

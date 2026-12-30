@@ -1,0 +1,15 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:background="@drawable/widget_night" android:clipToOutline="true" android:theme="@style/Widget" android:layoutDirection="ltr">
+    <ImageView android:id="@+id/sky" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical"
+        android:paddingStart="13dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:layout_marginBottom="48dp">
+        <TextView android:id="@+id/city" style="@style/W" android:textSize="12dp" android:alpha=".92" />
+        <TextView android:id="@+id/prayer" style="@style/W" android:textSize="15dp" android:layout_marginTop="1dp" />
+        <TextView android:id="@+id/time" style="@style/W.Bold" android:textSize="28dp" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_gravity="bottom" android:layout_marginStart="6dp"
+        android:layout_marginEnd="6dp" android:layout_marginBottom="6dp">
+        <ImageView android:id="@+id/box" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+        <Chronometer android:id="@+id/countdown" style="@style/W.Bold" android:layout_width="match_parent" android:layout_height="match_parent" android:textAlignment="center" android:gravity="center" android:textSize="21dp" />
+    </FrameLayout>
+</FrameLayout>

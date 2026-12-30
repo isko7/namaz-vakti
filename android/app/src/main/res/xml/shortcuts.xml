@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="settings" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/settings">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="fr.kilinc.namazvakti" android:targetClass="fr.kilinc.namazvakti.SettingsActivity" />
+    </shortcut>
+</shortcuts>

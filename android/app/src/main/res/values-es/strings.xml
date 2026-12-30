@@ -1,0 +1,32 @@
+<resources>
+    <string name="lang">es</string>
+    <string name="settings">Widgets y notificación</string>
+    <string name="my_city">Mi ciudad</string>
+    <string name="choose_city">Elegir la ciudad</string>
+    <string name="loading">Cargando…</string>
+    <string name="retry">Reintentar</string>
+    <string name="no_network">Sin conexión. Inténtalo de nuevo en un momento.</string>
+    <string name="notification">Notificación con cuenta atrás</string>
+    <string name="notification_note">Permanece visible, sin sonido. Si la deslizas, vuelve en el siguiente horario.</string>
+    <string name="widgets">Widgets</string>
+    <string name="widgets_note">Horarios y cuenta atrás en la pantalla de inicio.</string>
+    <string name="widget_medium">Añadir el widget mediano</string>
+    <string name="widget_small">Añadir el widget pequeño</string>
+    <string name="widget_medium_name">Horarios del día</string>
+    <string name="widget_small_name">Próximo adhan</string>
+    <string name="widget_waiting">Esperando conexión.\nToca para abrir.</string>
+    <string name="open">Abrir Namaz Vakti</string>
+    <string name="version">Versión %1$s</string>
+    <string name="before_ezan">para el adhan</string>
+    <string name="before_sunrise">para el amanecer</string>
+    <string name="prayer_at">%1$s a las %2$s</string>
+    <string name="city_then">%1$s · después %2$s a las %3$s</string>
+    <string name="channel_countdown">Cuenta atrás</string>
+    <string name="channel_update">Nueva versión</string>
+    <string name="update_available">Nueva versión disponible</string>
+    <string name="update_tap">Toca para instalarla.</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_busy">Descargando…</string>
+    <string name="update_failed">La actualización ha fallado. Inténtalo más tarde.</string>
+    <string name="update_allow">Permite que Namaz Vakti instale su actualización y vuelve aquí.</string>
+</resources>

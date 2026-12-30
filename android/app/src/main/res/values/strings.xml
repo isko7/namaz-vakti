@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name" translatable="false">Namaz Vakti</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://namaz-vakti.kilinc.fr\"}}]</string>
+    <string name="lang">fr</string>
+    <string name="settings">Widgets et notification</string>
+    <string name="my_city">Ma ville</string>
+    <string name="choose_city">Choisir la ville</string>
+    <string name="loading">Chargement…</string>
+    <string name="retry">Réessayer</string>
+    <string name="no_network">Pas de connexion. Réessaie dans un moment.</string>
+    <string name="notification">Notification avec compte à rebours</string>
+    <string name="notification_note">Elle reste affichée, sans son. Si tu la balaies, elle revient à l\'horaire suivant.</string>
+    <string name="widgets">Widgets</string>
+    <string name="widgets_note">Horaires et compte à rebours sur l\'écran d\'accueil.</string>
+    <string name="widget_medium">Ajouter le widget moyen</string>
+    <string name="widget_small">Ajouter le widget petit</string>
+    <string name="widget_medium_name">Horaires du jour</string>
+    <string name="widget_small_name">Prochain ezan</string>
+    <string name="widget_waiting">Horaires en attente du réseau.\nTouche pour ouvrir.</string>
+    <string name="open">Ouvrir Namaz Vakti</string>
+    <string name="version">Version %1$s</string>
+    <string name="before_ezan">avant l\'ezan</string>
+    <string name="before_sunrise">avant le lever du soleil</string>
+    <string name="prayer_at">%1$s à %2$s</string>
+    <string name="city_then">%1$s · ensuite %2$s à %3$s</string>
+    <string name="channel_countdown">Compte à rebours</string>
+    <string name="channel_update">Nouvelle version</string>
+    <string name="update_available">Nouvelle version disponible</string>
+    <string name="update_tap">Touche pour l\'installer.</string>
+    <string name="update_install">Installer</string>
+    <string name="update_busy">Téléchargement…</string>
+    <string name="update_failed">La mise à jour a échoué. Réessaie plus tard.</string>
+    <string name="update_allow">Autorise Namaz Vakti à installer sa mise à jour, puis reviens ici.</string>
+</resources>
