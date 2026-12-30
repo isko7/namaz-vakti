@@ -45,7 +45,8 @@ class RenderTest {
     @Test fun rules() {
         val c = city()
         val n = c.at(ms("11:51:05"))!!
-        assertEquals("dhuhr", n.next.prayer); assertEquals(4135, n.left); assertEquals(Level.NORMAL, n.level); assertEquals(time("12:15:00"), n.nextChange)
+        assertEquals("dhuhr", n.next.prayer); assertEquals(4135, n.left); assertEquals(Level.NORMAL, n.level); assertEquals(time("12:00:01"), n.nextChange)
+        assertEquals(time("12:15:00"), c.at(ms("12:00:01"))!!.nextChange)
         assertEquals(.7338f, n.progress, .001f)
         assertEquals(Level.SOON, c.at(ms("12:15:00"))!!.level); assertEquals(time("12:50:00"), c.at(ms("12:15:00"))!!.nextChange)
         assertEquals(Level.URGENT, c.at(ms("12:50:00"))!!.level); assertEquals(time("13:00:00"), c.at(ms("12:50:00"))!!.nextChange)
@@ -56,6 +57,14 @@ class RenderTest {
         assertNull(c.at(ms("19:00:00", 31)))
         assertTrue(c.at(ms("13:00:00"))!!.sun > .99); assertTrue(c.at(ms("01:00:00"))!!.sun < -.9); assertTrue(evening.sun < -.4)
         assertEquals(0.0, c.at(ms("17:15:00"))!!.sun, .001)
+    }
+
+    @Test fun format() {
+        for ((hms, shown) in listOf("20:59:00" to "10:00:00", "20:59:01" to "09:59:59", "11:51:05" to "01:08:55", "12:00:00" to "01:00:00", "12:00:01" to "00:59:59", "12:52:48" to "00:07:12", "12:59:50" to "00:00:10")) {
+            val text = Widgets.views(context, city().at(ms(hms))!!, true, 340f, 158f).apply(context, FrameLayout(context))
+                .findViewById<android.widget.TextView>(R.id.countdown).text.toString()
+            assertEquals(shown, text)
+        }
     }
 
     private fun save(name: String, views: RemoteViews, w: Int, h: Int): Bitmap {

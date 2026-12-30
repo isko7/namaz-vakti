@@ -9,7 +9,7 @@ import android.os.Build
 
 /**
  * Redessine les widgets et la notification, puis programme le prochain passage. Entre deux passages, le compte à rebours avance tout
- * seul (Chronometer) : le téléphone n'est réveillé qu'à -45 min, -10 min et à l'heure. Le contour, lui, avance toutes les 5 minutes
+ * seul (Chronometer) : le téléphone n'est réveillé qu'à -10 h, -1 h, -45 min, -10 min et à l'heure. Le contour, lui, avance toutes les 5 minutes
  * quand le téléphone est déjà réveillé.
  */
 object Refresh {

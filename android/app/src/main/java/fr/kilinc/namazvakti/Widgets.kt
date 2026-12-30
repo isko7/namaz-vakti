@@ -89,14 +89,21 @@ object Widgets {
         } else {
             views.setImageViewBitmap(R.id.sky, Sky.background(state.sun, w, h, sharp, w - 66, h - 50, 52f))
             views.setImageViewBitmap(R.id.box, Sky.box(state, w - 20, 36f, density))
+            views.setTextViewTextSize(R.id.countdown, TypedValue.COMPLEX_UNIT_DIP, if (w < 130) 18f else 21f)
             views.setViewVisibility(R.id.city, if (h < 124) View.GONE else View.VISIBLE)
         }
         return views
     }
 
-    /** Compte à rebours qui avance tout seul, chaque seconde. */
+    /** Compte à rebours qui avance tout seul, chaque seconde, toujours en hh:mm:ss : Android n'écrit que 07:12 ou 1:08:55, on complète devant. */
     fun countdown(views: RemoteViews, state: Now) {
-        views.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + state.next.at * 1000 - state.millis, null, true)
+        views.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + state.next.at * 1000 - state.millis, format(state), true)
         views.setChronometerCountDown(R.id.countdown, true)
+    }
+
+    private fun format(state: Now): String {
+        val left = (state.next.at * 1000 - state.millis + 500) / 1000   // Chronometer arrondit à la seconde
+        val zero = String.format("%d", 0)   // chiffres de la langue du téléphone, comme Chronometer
+        return if (left >= 10 * ONE_HOUR) "%s" else if (left >= ONE_HOUR) "$zero%s" else "$zero$zero:%s"
     }
 }

@@ -7,6 +7,7 @@ import java.time.LocalDate
 val PRAYERS = listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
 const val SOON = 45 * 60L      // s : orange
 const val URGENT = 10 * 60L    // s : rouge
+const val ONE_HOUR = 3600L
 
 enum class Level { NORMAL, SOON, URGENT }
 
@@ -50,8 +51,8 @@ class Now(val city: CityTimes, val millis: Long, val next: Moment, val previous:
     val level = if (left <= URGENT) Level.URGENT else if (left <= SOON) Level.SOON else Level.NORMAL
     val progress = ((now - previous).toFloat() / (next.at - previous)).coerceIn(0f, 1f)
 
-    /** Prochain moment où la couleur ou l'horaire visé change. */
-    val nextChange = listOf(next.at - SOON, next.at - URGENT, next.at).first { it > now }
+    /** Prochain moment où la couleur, l'horaire visé ou le nombre de chiffres du compte à rebours change. */
+    val nextChange = listOf(next.at - 10 * ONE_HOUR + 1, next.at - ONE_HOUR + 1, next.at - SOON, next.at - URGENT, next.at).first { it > now }
 
     /** Hauteur du soleil, de -1 à 1 (sinus de l'angle) : même calcul que frames() et angleAt() de hero.js. */
     val sun: Double by lazy {

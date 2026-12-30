@@ -84,7 +84,7 @@ class AppTest {
         Refresh.all(context)
         assertEquals("Öğle à 12:00", shadowOf(notifications.getNotification(1)).contentTitle)
         val next = store.times(1)!!.at(System.currentTimeMillis())!!.next.at
-        assertEquals(listOf((next - 2700) * 1000), alarms.filter { it.type == AlarmManager.RTC_WAKEUP }.map { it.triggerAtMs })
+        assertEquals(listOf((next - 3599) * 1000), alarms.filter { it.type == AlarmManager.RTC_WAKEUP }.map { it.triggerAtMs })
         assertEquals(1, alarms.count { it.type == AlarmManager.RTC })
         // Balayée : absente jusqu'à l'horaire suivant.
         RefreshReceiver().onReceive(context, Intent(Notif.DISMISSED).putExtra(Notif.TARGET, next))
