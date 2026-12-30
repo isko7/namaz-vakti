@@ -16,7 +16,7 @@ Le site en plein écran (Trusted Web Activity : Chrome, avec la même session et
 
 `.github/workflows/android.yml` teste l'appli à chaque changement. Une fois le changement dans `main`, il publie une Release avec `namaz-vakti.apk`, signé. Adresse fixe : `https://github.com/isko7/namaz-vakti/releases/latest/download/namaz-vakti.apk`.
 
-La signature demande deux secrets GitHub, `ANDROID_KEYSTORE` et `ANDROID_KEYSTORE_PASSWORD`. Le script `outils/creer-cle.ps1` crée la clé sous Windows et les copie un par un. Sans eux, rien n'est publié.
+La signature demande deux secrets GitHub, `ANDROID_KEYSTORE` et `ANDROID_KEYSTORE_PASSWORD`. Le script `outils/creer-cle.sh` crée la clé sur Mac et les copie un par un. Sans eux, rien n'est publié.
 
 **Garde la clé** : une version signée avec une autre clé ne peut pas remplacer l'appli installée. Son empreinte est aussi dans le `/.well-known/assetlinks.json` du site ; sans elle, la barre d'adresse de Chrome reste visible.
 
